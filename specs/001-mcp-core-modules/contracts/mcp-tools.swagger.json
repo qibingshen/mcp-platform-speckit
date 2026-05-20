@@ -1,0 +1,197 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "MCP Platform Tool API",
+        "version": "1.0.0",
+        "description": "Swagger-like contract for MCP tools exposed by POST /mcp/tools/call. Source of truth: mcp-platform/docs/mcp-api.md"
+    },
+    "servers": [
+        {"url": "http://127.0.0.1:3000"}
+    ],
+    "paths": {
+        "/mcp/tools/list": {
+            "post": {
+                "summary": "List MCP tools",
+                "responses": {
+                    "200": {
+                        "description": "Registered tool list",
+                        "content": {"application/json": {"schema": {"type": "object", "properties": {"tools": {"type": "array"}}}}}
+                    }
+                }
+            }
+        },
+        "/mcp/tools/call": {
+            "post": {
+                "summary": "Call an MCP tool",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {"$ref": "#/components/schemas/ToolCallRequest"}
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {"description": "Tool result", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ToolCallResponse"}}}},
+                    "400": {"description": "Invalid input", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}}},
+                    "401": {"description": "Unauthorized", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}}},
+                    "403": {"description": "Permission denied", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}}},
+                    "404": {"description": "Not found", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}}},
+                    "429": {"description": "Platform API rate limit exceeded after retry exhaustion", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}}},
+                    "502": {"description": "Platform API error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}}},
+                    "503": {"description": "SSE capacity exceeded", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}}},
+                    "500": {"description": "Internal error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}}}
+                }
+            }
+        },
+        "/mcp/events": {
+            "get": {
+                "summary": "Subscribe to MCP SSE events",
+                "responses": {
+                    "200": {"description": "text/event-stream"},
+                    "503": {"description": "SSE capacity exceeded", "headers": {"Retry-After": {"schema": {"type": "string"}}}}
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "ToolCallRequest": {
+                "type": "object",
+                "required": ["name"],
+                "properties": {
+                    "name": {"type": "string", "enum": ["document.create", "document.edit", "document.insert_table", "document.set_permission", "document.move", "document.export", "document.export_task_status", "report.generate", "report.get_task", "robot.send", "robot.broadcast", "robot.query_history"]},
+                    "arguments": {"type": "object", "default": {}}
+                }
+            },
+            "ToolCallResponse": {
+                "type": "object",
+                "required": ["name", "result"],
+                "properties": {
+                    "name": {"type": "string"},
+                    "result": {"type": "object"}
+                }
+            },
+            "ErrorResponse": {
+                "type": "object",
+                "required": ["error", "message"],
+                "properties": {
+                    "error": {"type": "string", "enum": ["missing_required_field", "invalid_platform", "platform_disabled", "unauthorized", "permission_denied", "resource_not_found", "tool_not_found", "rate_limit_exceeded", "platform_api_error", "sse_capacity_exceeded", "internal_error"]},
+                    "message": {"type": "string"},
+                    "trace_id": {"type": "string"}
+                },
+                "additionalProperties": true
+            }
+        }
+    },
+    "x-mcp-tools": [
+        {
+            "module": "文档操作类",
+            "name": "document.create",
+            "required": ["platform", "corp_id", "title"],
+            "parameters": {"platform": {"type": "string", "enum": ["dingtalk", "feishu"]}, "corp_id": {"type": "string"}, "title": {"type": "string"}, "dir_path": {"type": "string"}, "initial_content": {"type": "string"}, "template_id": {"type": "string"}, "operator_id": {"type": "string"}},
+            "response": {"type": "object", "properties": {"doc_id": {"type": "string"}, "title": {"type": "string"}, "url": {"type": "string"}, "dir_path": {"type": "string"}, "created_at": {"type": "string"}}},
+            "errors": ["missing_required_field", "invalid_platform", "platform_disabled", "unauthorized", "permission_denied", "platform_api_error", "internal_error"],
+            "examples": {"request": {"name": "document.create", "arguments": {"platform": "dingtalk", "corp_id": "demo-corp", "title": "MCP 示例文档"}}, "success": {"doc_id": "doc_xxx", "title": "MCP 示例文档", "url": "https://example.invalid/doc", "dir_path": "/", "created_at": "2026-05-20T00:00:00Z"}, "failure": {"error": "missing_required_field", "message": "缺少必填参数：platform", "field": "platform"}}
+        },
+        {
+            "module": "文档操作类",
+            "name": "document.edit",
+            "required": ["platform", "corp_id", "doc_id", "edits"],
+            "parameters": {"platform": {"type": "string", "enum": ["dingtalk", "feishu"]}, "corp_id": {"type": "string"}, "doc_id": {"type": "string"}, "edits": {"type": "array", "items": {"type": "object"}}, "operator_id": {"type": "string"}},
+            "response": {"type": "object", "properties": {"doc_id": {"type": "string"}, "title": {"type": "string"}, "url": {"type": "string"}, "dir_path": {"type": "string"}, "created_at": {"type": "string"}}},
+            "errors": ["missing_required_field", "invalid_platform", "platform_disabled", "permission_denied", "resource_not_found", "platform_api_error", "internal_error"],
+            "examples": {"request": {"name": "document.edit", "arguments": {"platform": "dingtalk", "corp_id": "demo-corp", "doc_id": "doc_xxx", "edits": [{"type": "append", "content": "新增段落"}]}}, "success": {"doc_id": "doc_xxx", "title": "MCP 示例文档", "url": "https://example.invalid/doc", "dir_path": "/", "created_at": "2026-05-20T00:00:00Z"}, "failure": {"error": "resource_not_found", "message": "文档不存在"}}
+        },
+        {
+            "module": "文档操作类",
+            "name": "document.insert_table",
+            "required": ["platform", "corp_id", "doc_id", "rows"],
+            "parameters": {"platform": {"type": "string", "enum": ["dingtalk", "feishu"]}, "corp_id": {"type": "string"}, "doc_id": {"type": "string"}, "columns": {"type": "array", "items": {"type": "string"}}, "rows": {"type": "array"}, "insert_at": {"type": "string"}},
+            "response": {"type": "object", "properties": {"doc_id": {"type": "string"}, "title": {"type": "string"}, "url": {"type": "string"}, "dir_path": {"type": "string"}, "created_at": {"type": "string"}}},
+            "errors": ["missing_required_field", "invalid_platform", "platform_disabled", "permission_denied", "resource_not_found", "platform_api_error", "internal_error"],
+            "examples": {"request": {"name": "document.insert_table", "arguments": {"platform": "dingtalk", "corp_id": "demo-corp", "doc_id": "doc_xxx", "columns": ["指标", "值"], "rows": [["完成率", "95%"]]}}, "success": {"doc_id": "doc_xxx", "title": "MCP 示例文档", "url": "https://example.invalid/doc", "dir_path": "/", "created_at": "2026-05-20T00:00:00Z"}, "failure": {"error": "missing_required_field", "message": "缺少必填参数：rows", "field": "rows"}}
+        },
+        {
+            "module": "文档操作类",
+            "name": "document.set_permission",
+            "required": ["platform", "corp_id", "doc_id", "member_id"],
+            "parameters": {"platform": {"type": "string", "enum": ["dingtalk", "feishu"]}, "corp_id": {"type": "string"}, "doc_id": {"type": "string"}, "member_id": {"type": "string"}, "member_type": {"type": "string", "enum": ["user", "department", "all"]}, "role": {"type": "string", "enum": ["reader", "editor", "owner"]}},
+            "response": {"type": "object", "properties": {"ok": {"type": "boolean"}}},
+            "errors": ["missing_required_field", "invalid_platform", "platform_disabled", "permission_denied", "resource_not_found", "platform_api_error", "internal_error"],
+            "examples": {"request": {"name": "document.set_permission", "arguments": {"platform": "dingtalk", "corp_id": "demo-corp", "doc_id": "doc_xxx", "member_id": "user_xxx", "role": "reader"}}, "success": {"ok": true}, "failure": {"error": "permission_denied", "message": "权限不足"}}
+        },
+        {
+            "module": "文档操作类",
+            "name": "document.move",
+            "required": ["platform", "corp_id", "doc_id", "target_dir_path"],
+            "parameters": {"platform": {"type": "string"}, "corp_id": {"type": "string"}, "doc_id": {"type": "string"}, "target_dir_path": {"type": "string"}},
+            "response": {"type": "object", "properties": {"doc_id": {"type": "string"}, "title": {"type": "string"}, "url": {"type": "string"}, "dir_path": {"type": "string"}, "created_at": {"type": "string"}}},
+            "errors": ["missing_required_field", "invalid_platform", "platform_disabled", "permission_denied", "resource_not_found", "platform_api_error", "internal_error"],
+            "examples": {"request": {"name": "document.move", "arguments": {"platform": "dingtalk", "corp_id": "demo-corp", "doc_id": "doc_xxx", "target_dir_path": "/归档"}}, "success": {"doc_id": "doc_xxx", "title": "MCP 示例文档", "url": "https://example.invalid/doc", "dir_path": "/归档", "created_at": "2026-05-20T00:00:00Z"}, "failure": {"error": "resource_not_found", "message": "目标目录不存在"}}
+        },
+        {
+            "module": "文档操作类",
+            "name": "document.export",
+            "required": ["platform", "corp_id", "doc_id"],
+            "parameters": {"platform": {"type": "string"}, "corp_id": {"type": "string"}, "doc_id": {"type": "string"}, "format": {"type": "string", "enum": ["pdf", "word", "markdown"]}},
+            "response": {"type": "object", "properties": {"doc_id": {"type": "string"}, "format": {"type": "string"}, "download_url": {"type": "string"}, "size_bytes": {"type": "integer"}, "expires_at": {"type": "string"}}},
+            "errors": ["missing_required_field", "invalid_platform", "platform_disabled", "permission_denied", "resource_not_found", "rate_limit_exceeded", "platform_api_error", "internal_error"],
+            "examples": {"request": {"name": "document.export", "arguments": {"platform": "dingtalk", "corp_id": "demo-corp", "doc_id": "doc_xxx", "format": "pdf"}}, "success": {"doc_id": "doc_xxx", "format": "pdf", "download_url": "https://example.invalid/download", "size_bytes": 1024, "expires_at": "2026-05-20T01:00:00Z"}, "failure": {"error": "rate_limit_exceeded", "message": "平台 API 限流"}}
+        },
+        {
+            "module": "文档操作类",
+            "name": "document.export_task_status",
+            "required": ["platform", "task_id"],
+            "parameters": {"platform": {"type": "string", "enum": ["dingtalk", "feishu"]}, "task_id": {"type": "string"}},
+            "response": {"type": "object", "properties": {"task_id": {"type": "string"}, "status": {"type": "string"}, "progress": {"type": "integer"}, "output_url": {"type": ["string", "null"]}, "failure_reason": {"type": ["string", "null"]}}},
+            "errors": ["missing_required_field", "invalid_platform", "platform_disabled", "resource_not_found", "internal_error"],
+            "examples": {"request": {"name": "document.export_task_status", "arguments": {"platform": "dingtalk", "task_id": "task_xxx"}}, "success": {"task_id": "task_xxx", "status": "completed", "progress": 100, "output_url": "https://example.invalid/download", "failure_reason": null}, "failure": {"error": "resource_not_found", "message": "任务不存在"}}
+        },
+        {
+            "module": "报告生成类",
+            "name": "report.generate",
+            "required": ["platform", "corp_id", "template_id", "report_title"],
+            "parameters": {"platform": {"type": "string"}, "corp_id": {"type": "string"}, "template_id": {"type": "string"}, "data_source_type": {"type": "string", "enum": ["manual", "http_json"], "default": "manual"}, "data_source_config": {"type": "object"}, "target_dir_path": {"type": "string"}, "report_title": {"type": "string"}},
+            "response": {"type": "object", "properties": {"task_id": {"type": "string"}, "status": {"type": "string"}}},
+            "errors": ["missing_required_field", "invalid_platform", "platform_disabled", "permission_denied", "rate_limit_exceeded", "platform_api_error", "internal_error"],
+            "examples": {"request": {"name": "report.generate", "arguments": {"platform": "dingtalk", "corp_id": "demo-corp", "template_id": "tpl_daily", "report_title": "日报_20260520"}}, "success": {"task_id": "task_xxx", "status": "pending"}, "failure": {"error": "missing_required_field", "message": "缺少必填参数：report_title", "field": "report_title"}}
+        },
+        {
+            "module": "报告生成类",
+            "name": "report.get_task",
+            "required": ["platform", "task_id"],
+            "parameters": {"platform": {"type": "string", "enum": ["dingtalk", "feishu"]}, "task_id": {"type": "string"}},
+            "response": {"type": "object", "properties": {"task_id": {"type": "string"}, "status": {"type": "string"}, "doc_id": {"type": ["string", "null"]}, "doc_url": {"type": ["string", "null"]}, "error_code": {"type": ["string", "null"]}, "error_message": {"type": ["string", "null"]}}},
+            "errors": ["missing_required_field", "invalid_platform", "platform_disabled", "resource_not_found", "internal_error"],
+            "examples": {"request": {"name": "report.get_task", "arguments": {"platform": "dingtalk", "task_id": "task_xxx"}}, "success": {"task_id": "task_xxx", "status": "completed", "doc_id": "doc_xxx", "doc_url": "https://example.invalid/doc", "error_code": null, "error_message": null}, "failure": {"error": "resource_not_found", "message": "任务不存在"}}
+        },
+        {
+            "module": "机器人对话类",
+            "name": "robot.send",
+            "required": ["platform", "corp_id", "group_id", "content"],
+            "parameters": {"platform": {"type": "string"}, "corp_id": {"type": "string"}, "group_id": {"type": "string"}, "content": {"type": "string"}, "message_type": {"type": "string", "enum": ["text", "markdown", "card"]}, "speech_channel": {"type": "string", "enum": ["internal", "external"]}},
+            "response": {"type": "object", "properties": {"message_id": {"type": "string"}}},
+            "errors": ["missing_required_field", "invalid_platform", "platform_disabled", "permission_denied", "rate_limit_exceeded", "platform_api_error", "internal_error"],
+            "examples": {"request": {"name": "robot.send", "arguments": {"platform": "dingtalk", "corp_id": "demo-corp", "group_id": "group_xxx", "content": "hello"}}, "success": {"message_id": "msg_xxx"}, "failure": {"error": "permission_denied", "message": "权限不足"}}
+        },
+        {
+            "module": "机器人对话类",
+            "name": "robot.broadcast",
+            "required": ["platform", "corp_id", "group_ids", "content"],
+            "parameters": {"platform": {"type": "string"}, "corp_id": {"type": "string"}, "group_ids": {"type": "array", "items": {"type": "string"}}, "content": {"type": "string"}, "message_type": {"type": "string", "enum": ["text", "markdown", "card"]}, "speech_channel": {"type": "string", "enum": ["internal", "external"]}},
+            "response": {"type": "object", "properties": {"messages": {"type": "array", "items": {"type": "object", "properties": {"group_id": {"type": "string"}, "message_id": {"type": "string"}}}}}},
+            "errors": ["missing_required_field", "invalid_platform", "platform_disabled", "permission_denied", "rate_limit_exceeded", "platform_api_error", "internal_error"],
+            "examples": {"request": {"name": "robot.broadcast", "arguments": {"platform": "dingtalk", "corp_id": "demo-corp", "group_ids": ["group-a", "group-b"], "content": "hello"}}, "success": {"messages": [{"group_id": "group-a", "message_id": "msg-a"}]}, "failure": {"error": "platform_disabled", "message": "平台未启用：feishu", "field": "platform"}}
+        },
+        {
+            "module": "机器人对话类",
+            "name": "robot.query_history",
+            "required": ["platform", "corp_id"],
+            "parameters": {"platform": {"type": "string", "enum": ["dingtalk", "feishu"]}, "corp_id": {"type": "string"}, "group_id": {"type": "string"}, "user_id": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 200}},
+            "response": {"type": "object", "properties": {"items": {"type": "array", "items": {"type": "object", "properties": {"message_id": {"type": "string"}, "session_id": {"type": "string"}, "group_id": {"type": "string"}, "sender_id": {"type": "string"}, "content": {"type": "string"}, "direction": {"type": "string"}, "matched_command": {"type": ["string", "null"]}, "timestamp": {"type": ["string", "null"]}}}}}},
+            "errors": ["missing_required_field", "invalid_platform", "platform_disabled", "internal_error"],
+            "examples": {"request": {"name": "robot.query_history", "arguments": {"platform": "dingtalk", "corp_id": "demo-corp", "limit": 50}}, "success": {"items": []}, "failure": {"error": "missing_required_field", "message": "缺少必填参数：platform", "field": "platform"}}
+        }
+    ]
+}

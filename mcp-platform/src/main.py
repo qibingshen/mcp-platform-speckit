@@ -23,6 +23,7 @@ from pathlib import Path
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
+from dotenv import load_dotenv
 from fastapi import FastAPI
 
 from src.adapters.dingtalk import register_dingtalk_token_fetcher
@@ -49,23 +50,37 @@ from src.storage.database import create_all, dispose, init_engine
 from src.storage.task_repository import TaskRepository
 
 logger = get_logger("main")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _resolve_project_path(path: str | None, default_relative: str) -> str:
+    candidate = Path(path) if path else PROJECT_ROOT / default_relative
+    if not candidate.is_absolute():
+        candidate = PROJECT_ROOT / candidate
+    return str(candidate)
 
 
 def _resolve_template_dirs() -> list[str]:
-    here = Path(__file__).resolve().parent.parent
-    return [str(here / "templates"), str(here / "config" / "templates")]
+    return [str(PROJECT_ROOT / "templates"), str(PROJECT_ROOT / "config" / "templates")]
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # --- 启动 ---
-    cfg_path = os.environ.get("MCP_CONFIG", "config/config.yaml")
-    arc_path = os.environ.get("MCP_ARCHIVE_CONFIG", "config/archive.yml")
+    load_dotenv(PROJECT_ROOT / ".env", override=False)
+    cfg_path = _resolve_project_path(
+        os.environ.get("MCP_CONFIG") or os.environ.get("MCP_CONFIG_PATH"),
+        "config/config.yaml",
+    )
+    arc_path = _resolve_project_path(
+        os.environ.get("MCP_ARCHIVE_CONFIG") or os.environ.get("MCP_ARCHIVE_CONFIG_PATH"),
+        "config/archive.yml",
+    )
     config = load_config(cfg_path, arc_path)
     configure_logging(config.global_settings.log_level)
     logger.info("startup_config_loaded", platforms=config.active_platforms)
 
-    db_url = os.environ.get("DATABASE_URL", "sqlite+aiosqlite:///./mcp.db")
+    db_url = os.environ.get("DATABASE_URL", f"sqlite+aiosqlite:///{PROJECT_ROOT / 'mcp.db'}")
     init_engine(db_url)
     await create_all()
 

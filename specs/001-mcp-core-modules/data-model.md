@@ -19,11 +19,68 @@ EnterpriseConfig (1) ──────────── (*) AuditLog
 
 TokenCache (独立结构，内存 + APScheduler 刷新)
 PlatformDoc（操作期临时数据结构，不持久化至数据库）
+MCPInterfaceDocument（文档实体，不持久化）── (*) MCPToolContract ── (*) MCPParameter / MCPResponseExample
 ```
 
 ---
 
 ## 实体详细定义
+
+### 0. MCPInterfaceDocument（接口文档实体）
+
+**用途**: 描述当前对外 MCP Tool 合同的文档实体，不进入运行时数据库，用于开发、测试和对接方对齐。
+
+**字段**:
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `version` | string | 接口文档版本，当前为 `1.0.0` |
+| `source_runtime` | string | 当前运行时来源：`mcp-platform/src/router/mcp_router.py` |
+| `human_readable_path` | string | `mcp-platform/docs/mcp-api.md` |
+| `machine_contract_path` | string | `specs/001-mcp-core-modules/contracts/mcp-tools.swagger.json` |
+| `modules` | array | 文档操作类、报告生成类、机器人对话类 |
+
+### 0.1 MCPToolContract（MCP Tool 合同）
+
+**字段**:
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `name` | string | Tool 名称，如 `document.create` |
+| `module` | enum | `document` / `report` / `robot` |
+| `description` | string | 功能描述 |
+| `request_endpoint` | string | 固定为 `POST /mcp/tools/call` |
+| `parameters` | array<MCPParameter> | 请求参数列表 |
+| `response_schema` | object | 成功响应中的 `result` 结构 |
+| `success_examples` | array<object> | 成功示例 |
+| `failure_examples` | array<object> | 失败示例 |
+| `platform_scope` | enum | `common` / `dingtalk_specific` / `feishu_specific` |
+
+### 0.2 MCPParameter（Tool 参数）
+
+**字段**:
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `name` | string | 参数名 |
+| `type` | string | JSON Schema 类型 |
+| `required` | boolean | 是否必填 |
+| `default` | any | 默认值，无默认时为 `null` |
+| `enum` | array<string> | 枚举值，无枚举时为空 |
+| `description` | string | 参数说明 |
+| `platform_note` | string | 钉钉/飞书差异说明 |
+
+### 0.3 MCPErrorContract（统一错误合同）
+
+**字段**:
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `http_status` | integer | HTTP 状态码 |
+| `error` | string | 统一语义错误码 |
+| `message` | string | 人类可读错误消息 |
+| `payload` | object | 可选结构化上下文，如 `missing`、`allowed`、`active_platforms` |
+| `trace_id` | string | 链路追踪 ID |
 
 ### 1. EnterpriseConfig（企业配置）
 

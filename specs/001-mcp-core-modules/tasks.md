@@ -202,6 +202,7 @@
 
 - [x] T086 [P] [US3] 实现 `robot_send_message`、`robot_broadcast`、`robot_query_history` MCP Tool（按 `contracts/robot_tools.json` Schema），于 `mcp-platform/src/tools/robot_tools.py`
 - [x] T087 [US3] 注册 3 个机器人 MCP Tool 至 MCP SDK，于 `mcp-platform/src/main.py`
+- [x] T119 [US3] 对照类 Swagger 接口文档同步校验并调整三类 MCP Tool 代码定义，确保 `mcp-platform/src/router/mcp_router.py`、`mcp-platform/src/tools/doc_tools.py`、`mcp-platform/src/tools/report_tools.py`、`mcp-platform/src/tools/robot_tools.py` 中的工具名称、入参 schema、必填字段、默认值、错误返回与 `mcp-platform/docs/mcp-api.md` 和 `specs/001-mcp-core-modules/contracts/mcp-tools.swagger.json` 一致
 - [x] T088 [US3] 实现服务启动时 `ConversationSession` FSM 恢复扫描（将 `executing` 状态重置为 `idle`，下次用户发消息时回复"服务已重启，请重新发送指令"；输出重置统计日志 FR-C012），于 `mcp-platform/src/main.py`
 
 **Checkpoint**: User Story 3 完全可验收——群成员可@机器人执行 `/新建文档`/`/生成日报` 等指令，FSM 多轮对话保持上下文，管理员专属指令权限隔离，内外部话术正确切换
@@ -241,6 +242,8 @@
 - [x] T107 [P] 编写 `mcp-platform/examples/robot_commands.py`（演示 `robot_send_message`/`robot_broadcast` MCP Tool 调用，以及机器人指令触发完整流程）
 - [x] T108 [P] 编写完整 `mcp-platform/README.md`（安装、配置、三种部署模式快速启动、MCP Tool 索引、故障排查 FAQ）
 - [x] T109 [P] 编写 `mcp-platform/docs/architecture.md`（6 层架构说明：tools→router→services→ports→adapters→storage；平台适配器模式说明；双活模型图示）
+- [x] T120 [P] 完善整理全套结构化接口文档，补齐所有 MCP Tool 的接口名称、功能描述、请求参数、参数类型、必填标识、默认值、响应数据结构、状态码、错误码、请求示例、成功响应示例、失败响应示例、钉钉/飞书通用字段与平台特有字段，并统一排版为可直接对外交付文档，于 `mcp-platform/docs/mcp-api.md` 和 `specs/001-mcp-core-modules/contracts/mcp-tools.swagger.json`
+- [x] T121 开发完成后编写并执行接口文档一致性契约校验，断言 `/mcp/tools/list` 暴露工具数量与 `mcp-platform/docs/mcp-api.md`、`specs/001-mcp-core-modules/contracts/mcp-tools.swagger.json` 完全一致，并校验 `/mcp/tools/call` 实际成功/失败返回结构与文档定义一致，于 `mcp-platform/tests/contract/test_mcp_api_docs_alignment.py`
 
 ---
 
@@ -268,6 +271,7 @@
 3. T051（DocumentService）依赖 T038~T050（适配器）全部完成
 4. T077（RobotService）依赖 T072~T076（FSM）完成
 5. T057（文档 Tool 注册）可与 T071（报告 Tool 注册）、T087（机器人 Tool 注册）合并在最终 main.py 中统一完成
+6. T119（接口代码与类 Swagger 文档对齐）依赖 T057、T071、T087 完成；T121（实际返回与文档一致性校验）依赖 T119、T120 和全部接口开发任务完成
 
 ---
 
@@ -338,7 +342,8 @@ Phase 1 + 2 + 3 完成后即可交付 MVP：
 | Phase 5: US3 机器人 | 17 (T072-T088) | 方向 5机器人, 7机器人, 8 | T076, T084-T086 |
 | Phase 6: Polish | 21 (T089-T109) | 方向 9完善, 10, 11, 12 | T090-T093, T095-T103, T105-T109 |
 | Phase 6 补充（一致性修复）| 9 (T110-T118) | 完整性修复、性能测试、安全文档、导出任务追踪 | T111-T117 [P] |
-| **合计** | **118 个任务** | 全部 12 个优先级方向 | **55 个可并行任务** |
+| 接口文档专项补充 | 3 (T119-T121) | 类 Swagger 接口文档对齐、对外交付、实际返回校验 | T120 [P] |
+| **合计** | **121 个任务** | 全部 12 个优先级方向 + 接口文档专项 | **56 个可并行任务** |
 
 **建议 MVP 范围**: Phase 1 + 2 + 3（共 58 个任务，覆盖 US1 文档操作全平台功能）
 

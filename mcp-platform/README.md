@@ -62,6 +62,8 @@ docker compose up --build
 
 `config/config.yaml.example` 展示了全部配置项，包括 SSE 连接上限、优雅停机超时、数据清理 cron、管理员白名单等。
 
+完整 MCP 接口文档见 [docs/mcp-api.md](docs/mcp-api.md)。该文档按类 Swagger 格式维护请求参数、响应结构、错误码和示例。
+
 ## MCP Tool
 
 HTTP 入口：
@@ -80,9 +82,12 @@ HTTP 入口：
 | `document.set_permission` | 设置文档权限 |
 | `document.move` | 移动文档 |
 | `document.export` | 导出文档 |
+| `document.export_task_status` | 查询批量文档导出任务状态 |
 | `report.generate` | 创建报告生成任务 |
 | `report.get_task` | 查询报告任务状态 |
 | `robot.send` | 发送机器人消息 |
+| `robot.broadcast` | 向多个群广播消息 |
+| `robot.query_history` | 查询机器人会话历史 |
 
 示例请求：
 

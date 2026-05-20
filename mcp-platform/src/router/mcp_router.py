@@ -65,8 +65,11 @@ TOOLS: list[dict[str, Any]] = [
         "description": "查询批量文档导出任务状态",
         "input_schema": {
             "type": "object",
-            "required": ["task_id"],
-            "properties": {"task_id": {"type": "string"}},
+            "required": ["platform", "task_id"],
+            "properties": {
+                "platform": {"type": "string", "enum": ["dingtalk", "feishu"]},
+                "task_id": {"type": "string"},
+            },
         },
     },
     {
@@ -166,8 +169,11 @@ TOOLS: list[dict[str, Any]] = [
         "description": "查询报告任务状态",
         "input_schema": {
             "type": "object",
-            "required": ["task_id"],
-            "properties": {"task_id": {"type": "string"}},
+            "required": ["platform", "task_id"],
+            "properties": {
+                "platform": {"type": "string", "enum": ["dingtalk", "feishu"]},
+                "task_id": {"type": "string"},
+            },
         },
     },
     {
@@ -207,8 +213,9 @@ TOOLS: list[dict[str, Any]] = [
         "description": "查询机器人会话历史",
         "input_schema": {
             "type": "object",
-            "required": ["corp_id"],
+            "required": ["platform", "corp_id"],
             "properties": {
+                "platform": {"type": "string", "enum": ["dingtalk", "feishu"]},
                 "corp_id": {"type": "string"},
                 "group_id": {"type": "string"},
                 "user_id": {"type": "string"},
@@ -229,7 +236,7 @@ def _require(args: dict, *keys: str) -> None:
     missing = [k for k in keys if not args.get(k)]
     if missing:
         raise MissingRequiredFieldError(
-            f"缺少必填参数：{', '.join(missing)}", payload={"missing": missing}
+            f"缺少必填参数：{', '.join(missing)}", payload={"field": missing[0]}
         )
 
 
@@ -269,7 +276,8 @@ async def _dispatch(name: str, args: dict[str, Any]) -> Any:
         )
         return res.model_dump()
     if name == "document.export_task_status":
-        _require(args, "task_id")
+        _require(args, "platform", "task_id")
+        validate_platform_argument(args)
         from src.storage.task_repository import TaskRepository
 
         task = await TaskRepository.get(args["task_id"])
@@ -296,7 +304,8 @@ async def _dispatch(name: str, args: dict[str, Any]) -> Any:
         )
         return {"task_id": task_id, "status": "pending"}
     if name == "report.get_task":
-        _require(args, "task_id")
+        _require(args, "platform", "task_id")
+        validate_platform_argument(args)
         task = await c.reports.get_status(args["task_id"])
         if task is None:
             return {"task_id": args["task_id"], "status": "not_found"}
@@ -333,8 +342,10 @@ async def _dispatch(name: str, args: dict[str, Any]) -> Any:
             message_ids.append({"group_id": group_id, "message_id": msg_id})
         return {"messages": message_ids}
     if name == "robot.query_history":
-        _require(args, "corp_id")
+        _require(args, "platform", "corp_id")
+        validate_platform_argument(args)
         rows = await ConversationRepository.query_history(
+            platform=args["platform"],
             corp_id=args["corp_id"],
             group_id=args.get("group_id"),
             user_id=args.get("user_id"),
@@ -365,7 +376,7 @@ async def call_tool(request: Request) -> Response:
     args = payload.get("arguments", {}) or {}
     set_trace_id(new_trace_id())
     if not name:
-        raise MissingRequiredFieldError("缺少 name 字段", payload={"missing": ["name"]})
+        raise MissingRequiredFieldError("缺少 name 字段", payload={"field": "name"})
     result = await _dispatch(name, args)
     body = json.dumps({"name": name, "result": result}, ensure_ascii=False)
     return Response(content=body, media_type="application/json", headers=_mcp_headers())

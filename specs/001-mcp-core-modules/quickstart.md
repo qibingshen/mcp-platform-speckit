@@ -351,3 +351,58 @@ journalctl -u mcp-platform -f | grep "speech"
 MOCK_PLATFORM=dingtalk,feishu   # 逗号分隔，指定使用 mock 适配器的平台
 ```
 Mock 适配器不调用真实平台 API，返回预定义的测试响应，适用于 CI 环境和开发调试。
+
+---
+
+## MCP 接口文档验收
+
+本节用于验证新增的类 Swagger MCP 接口文档是否与当前运行时保持一致。
+
+### 1. 查看正式接口文档
+
+```powershell
+code mcp-platform/docs/mcp-api.md
+```
+
+### 2. 校验机器可读合同 JSON
+
+```powershell
+python -m json.tool specs/001-mcp-core-modules/contracts/mcp-tools.swagger.json > $null
+```
+
+### 3. 启动服务并列出工具
+
+```powershell
+cd mcp-platform
+..\.venv\Scripts\python.exe -m uvicorn src.main:app --host 0.0.0.0 --port 3000
+```
+
+另开终端：
+
+```powershell
+Invoke-RestMethod -Method Post http://127.0.0.1:3000/mcp/tools/list
+```
+
+预期工具数量为 12，且应覆盖以下模块：
+
+- 文档操作类：`document.create`、`document.edit`、`document.insert_table`、`document.set_permission`、`document.move`、`document.export`、`document.export_task_status`
+- 报告生成类：`report.generate`、`report.get_task`
+- 机器人对话类：`robot.send`、`robot.broadcast`、`robot.query_history`
+
+### 4. 对照文档执行一次 Tool 调用
+
+```powershell
+Invoke-RestMethod -Method Post http://127.0.0.1:3000/mcp/tools/call `
+  -ContentType "application/json" `
+  -Body '{"name":"document.create","arguments":{"platform":"dingtalk","corp_id":"demo-corp","title":"接口文档验收"}}'
+```
+
+### 5. 失败响应验收
+
+```powershell
+Invoke-RestMethod -Method Post http://127.0.0.1:3000/mcp/tools/call `
+  -ContentType "application/json" `
+  -Body '{"name":"document.create","arguments":{"corp_id":"demo-corp","title":"缺少 platform"}}'
+```
+
+预期返回 HTTP 400，错误码为 `missing_required_field`，响应体结构与 `mcp-platform/docs/mcp-api.md` 的失败示例一致。

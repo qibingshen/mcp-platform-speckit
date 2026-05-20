@@ -124,9 +124,16 @@ class ConversationRepository:
 
     @staticmethod
     async def query_history(
-        *, corp_id: str, group_id: str | None = None, user_id: str | None = None, limit: int = 50
+        *,
+        platform: str | None = None,
+        corp_id: str,
+        group_id: str | None = None,
+        user_id: str | None = None,
+        limit: int = 50,
     ) -> list[RobotMessage]:
         stmt = select(RobotMessage).where(RobotMessage.corp_id == corp_id)
+        if platform:
+            stmt = stmt.where(RobotMessage.platform == platform)
         if group_id:
             stmt = stmt.where(RobotMessage.group_id == group_id)
         if user_id:

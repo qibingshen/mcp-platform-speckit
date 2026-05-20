@@ -46,7 +46,7 @@ async def main() -> None:
         print("task_id:", task_id)
 
         for _ in range(20):
-            status = await call_tool(client, "report.get_task", {"task_id": task_id})
+            status = await call_tool(client, "report.get_task", {"platform": args.platform, "task_id": task_id})
             print("status:", status)
             if status.get("status") in {"completed", "failed"}:
                 break

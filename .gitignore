@@ -1,0 +1,48 @@
+# Python bytecode / caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Build / package artifacts
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Local env and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Runtime databases and logs
+*.db
+*.sqlite
+*.sqlite3
+logs/
+*.log
+
+# Project-local runtime config generated from examples
+mcp-platform/config/config.yaml
+mcp-platform/mcp.db
+
+# OS / editor temporary files
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.vscode/
+.idea/

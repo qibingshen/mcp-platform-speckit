@@ -207,3 +207,25 @@ MCP 客户端
 - 多阶段构建（builder + runtime），运行时镜像不含构建工具
 - 非 root 用户运行（`USER appuser`）
 - HEALTHCHECK 指令调用 `/health` 端点
+
+---
+
+## R11：MCP 接口文档标准化策略
+
+**Decision**: 新增 `mcp-platform/docs/mcp-api.md` 作为人工阅读的权威接口文档，并新增 `specs/001-mcp-core-modules/contracts/mcp-tools.swagger.json` 作为机器可读的类 Swagger 合同。
+
+**Rationale**:
+- 当前实现以 `POST /mcp/tools/call` 承载所有 Tool 调用，传统 OpenAPI path-per-operation 不完全适配；因此使用 OpenAPI-like 外壳描述 HTTP 入口，并通过 `x-mcp-tools` 扩展列出 MCP Tool 级合同。
+- Markdown 文档便于开发、测试和对接方阅读，适合写清参数必填性、默认值、响应结构、成功/失败示例和平台差异。
+- JSON 合同适合后续自动校验、生成测试夹具或与 CI 做 schema drift 检查。
+- 文档来源以当前 `mcp-platform/src/router/mcp_router.py` 中 `TOOLS` 与 `_dispatch` 返回结构为准，避免沿用旧版 contracts 中的 `doc_create` / `report_generate` 命名导致误导。
+
+**Alternatives considered**:
+- 仅更新 README：拒绝。README 适合作为入口，不适合承载完整 Swagger-like 规格。
+- 仅维护 JSON Schema：拒绝。缺少人类可读的错误码说明、平台差异和示例。
+- 改造成标准 OpenAPI 每 Tool 一个 path：拒绝。会虚构运行时不存在的 REST path，违反“不改业务逻辑、不引入私有协议偏差”的约束。
+
+**Contract source of truth**:
+- Human-readable: `mcp-platform/docs/mcp-api.md`
+- Machine-readable: `specs/001-mcp-core-modules/contracts/mcp-tools.swagger.json`
+- Runtime source: `mcp-platform/src/router/mcp_router.py`

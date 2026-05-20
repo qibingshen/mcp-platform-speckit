@@ -15,7 +15,7 @@ def test_report_tools_schema():
         "template_id",
         "report_title",
     }
-    assert _tool("report.get_task")["input_schema"]["required"] == ["task_id"]
+    assert _tool("report.get_task")["input_schema"]["required"] == ["platform", "task_id"]
 
 
 def test_robot_tools_schema():
@@ -26,3 +26,4 @@ def test_robot_tools_schema():
     }
     assert "group_ids" in _tool("robot.broadcast")["input_schema"]["required"]
     assert "corp_id" in _tool("robot.query_history")["input_schema"]["required"]
+    assert "platform" in _tool("robot.query_history")["input_schema"]["required"]
