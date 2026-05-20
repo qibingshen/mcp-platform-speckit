@@ -5,7 +5,42 @@
 **权威存放目录**: `mcp-platform/docs/mcp-api.md`  
 **机器可读合同**: `specs/001-mcp-core-modules/contracts/mcp-tools.swagger.json`
 
-本文档是当前项目对外 MCP Tool 的标准化接口定义。后续开发、测试、示例脚本和 README 必须以本文档为准；业务逻辑和架构不因本文档补充发生变化。
+本文档是当前项目对外 MCP Tool 的标准化接口定义。后续开发、测试、示例脚本和 README 必须以本文档为准；业务逻辑和架构不因本文档补充发生变化。Swagger 在线文档由运行时 MCP Tool 注册表、代码元数据和统一错误码表生成，仅用于接口查阅、联调对接和受控在线调试。
+
+## Swagger 在线文档
+
+Swagger 文档服务是独立附属能力，不替代 MCP 调用方式，不新增独立业务执行入口。核心业务仍通过 `POST /mcp/tools/call` 执行。
+
+### 访问地址
+
+默认联调配置：
+
+```text
+http://127.0.0.1:8080/swagger
+http://127.0.0.1:8080/docs
+http://127.0.0.1:8080/openapi.json
+```
+
+### 配置项
+
+| 配置 | 默认值 | 说明 |
+|---|---|---|
+| `swagger_docs_enabled` | `false` | 是否启用 Swagger 文档服务 |
+| `swagger_docs_host` | `127.0.0.1` | 文档服务监听地址 |
+| `swagger_docs_port` | `8080` | 文档服务端口，可用于规避端口冲突 |
+| `swagger_docs_paths` | `[/swagger, /docs]` | Swagger UI 页面路径 |
+| `swagger_docs_openapi_path` | `/openapi.json` | OpenAPI JSON 路径 |
+| `swagger_docs_try_it_out_enabled` | `true` | 是否启用网页在线调试入口 |
+| `swagger_docs_environment_policy` | `manual` | 环境策略；`production` 会强制关闭文档服务 |
+| `core_mcp_base_url` | `http://127.0.0.1:3000` | Try it out 代理到核心 MCP 主服务的地址 |
+
+### Try it out 边界
+
+Swagger 页面在线调试请求统一提交到 `/swagger/try-it-out`，服务端再代理到核心 MCP 主服务的 `/mcp/tools/call`。该链路必须复用正常 MCP 鉴权、权限校验、平台路由、审计日志、trace_id 和错误响应。对真实环境执行写操作时，会产生真实文档、报告或机器人消息副作用。
+
+### 生产安全
+
+生产环境默认关闭 Swagger 文档服务。即使文档端口冲突或文档服务关闭，核心 MCP 主服务仍应保持 `/health`、`/mcp/tools/list` 和 `/mcp/tools/call` 可用。
 
 ## 全局调用约定
 

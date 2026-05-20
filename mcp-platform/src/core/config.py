@@ -89,6 +89,14 @@ class GlobalSettings(BaseModel):
     llm_api_url: str = ""
     llm_api_key: SecretStr | None = None
     admin_user_ids: list[str] = Field(default_factory=list)
+    swagger_docs_enabled: bool = False
+    swagger_docs_host: str = "127.0.0.1"
+    swagger_docs_port: int = Field(default=8080, ge=1, le=65535)
+    swagger_docs_paths: list[str] = Field(default_factory=lambda: ["/swagger", "/docs"])
+    swagger_docs_openapi_path: str = "/openapi.json"
+    swagger_docs_try_it_out_enabled: bool = True
+    swagger_docs_environment_policy: Literal["manual", "development", "production"] = "manual"
+    core_mcp_base_url: str = "http://127.0.0.1:3000"
 
     @field_validator("log_level", mode="before")
     @classmethod
@@ -96,6 +104,29 @@ class GlobalSettings(BaseModel):
         if isinstance(v, str) and v.upper() == "WARN":
             return "WARNING"
         return v.upper() if isinstance(v, str) else v
+
+    @field_validator("swagger_docs_paths")
+    @classmethod
+    def _check_swagger_paths(cls, value: list[str]) -> list[str]:
+        if not value:
+            raise ValueError("swagger_docs_paths must not be empty")
+        invalid = [path for path in value if not path.startswith("/")]
+        if invalid:
+            raise ValueError(f"Swagger docs paths must start with '/': {invalid}")
+        return value
+
+    @field_validator("swagger_docs_openapi_path")
+    @classmethod
+    def _check_openapi_path(cls, value: str) -> str:
+        if not value.startswith("/"):
+            raise ValueError("swagger_docs_openapi_path must start with '/'")
+        return value
+
+    @property
+    def swagger_docs_effective_enabled(self) -> bool:
+        if self.swagger_docs_environment_policy == "production":
+            return False
+        return self.swagger_docs_enabled
 
 
 # -------------------------- 顶层聚合 --------------------------

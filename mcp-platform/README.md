@@ -37,6 +37,32 @@ Invoke-RestMethod http://127.0.0.1:3000/health
 Invoke-RestMethod http://127.0.0.1:3000/ready
 ```
 
+Swagger 在线文档为独立附属服务，默认关闭。开发联调时在 `config/config.yaml` 的 `global_settings` 中开启：
+
+```yaml
+global_settings:
+  swagger_docs_enabled: true
+  swagger_docs_host: 127.0.0.1
+  swagger_docs_port: 8080
+  swagger_docs_paths:
+    - /swagger
+    - /docs
+  swagger_docs_openapi_path: /openapi.json
+  swagger_docs_try_it_out_enabled: true
+  swagger_docs_environment_policy: manual
+  core_mcp_base_url: http://127.0.0.1:3000
+```
+
+启动后可访问：
+
+```text
+http://127.0.0.1:8080/swagger
+http://127.0.0.1:8080/docs
+http://127.0.0.1:8080/openapi.json
+```
+
+生产环境建议保持 `swagger_docs_enabled: false` 或 `swagger_docs_environment_policy: production`。Swagger Try it out 会代理到标准 `/mcp/tools/call`，不会绕过鉴权、权限、审计日志、trace_id 或平台路由。
+
 Docker 启动：
 
 ```powershell
@@ -62,7 +88,7 @@ docker compose up --build
 
 `config/config.yaml.example` 展示了全部配置项，包括 SSE 连接上限、优雅停机超时、数据清理 cron、管理员白名单等。
 
-完整 MCP 接口文档见 [docs/mcp-api.md](docs/mcp-api.md)。该文档按类 Swagger 格式维护请求参数、响应结构、错误码和示例。
+完整 MCP 接口文档见 [docs/mcp-api.md](docs/mcp-api.md)。运行时 Swagger/OpenAPI 文档由 MCP Tool 注册表和代码元数据生成，避免维护第二套业务接口副本。
 
 ## MCP Tool
 
@@ -128,4 +154,4 @@ pytest
 ruff check .
 ```
 
-当前测试覆盖配置加载、模板渲染、命令解析和 Mock 文档生命周期。真实钉钉/飞书 API 需要在沙箱企业中补充凭证后做联调。
+当前测试覆盖配置加载、模板渲染、命令解析、Mock 文档生命周期、Swagger OpenAPI 生成、Swagger UI 路由和 Try it out 代理。真实钉钉/飞书 API 需要在沙箱企业中补充凭证后做联调。

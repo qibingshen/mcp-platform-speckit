@@ -21,6 +21,7 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import uvicorn
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 from dotenv import load_dotenv
@@ -34,6 +35,7 @@ from src.core.config import load_config
 from src.core.errors import install_error_handlers
 from src.core.logging import configure_logging, get_logger
 from src.data_sources import register_builtin_data_sources
+from src.docs.app import create_docs_app
 from src.router.health_router import router as health_router
 from src.router.internal_router import router as internal_router
 from src.router.mcp_router import broadcast_sse
@@ -134,6 +136,13 @@ async def lifespan(app: FastAPI):
     scheduler.start()
     app.state.scheduler = scheduler
 
+    docs_server: uvicorn.Server | None = None
+    docs_task: asyncio.Task | None = None
+    if config.global_settings.swagger_docs_effective_enabled:
+        docs_server, docs_task = _start_docs_server(config.global_settings)
+        app.state.swagger_docs_server = docs_server
+        app.state.swagger_docs_task = docs_task
+
     # 启动扫描（FR-C012：服务重启后悬挂状态恢复）
     reset_tasks = await TaskRepository.reset_processing_to_failed(reason="service_restart")
     reset_sessions = await ConversationRepository.reset_executing_to_idle()
@@ -154,6 +163,16 @@ async def lifespan(app: FastAPI):
         logger.info("shutdown_initiated")
         await broadcast_sse("server_shutdown", {"reason": "graceful_shutdown"})
         scheduler.shutdown(wait=False)
+        if docs_server is not None:
+            docs_server.should_exit = True
+        if docs_task is not None:
+            try:
+                await asyncio.wait_for(
+                    docs_task,
+                    timeout=config.global_settings.graceful_shutdown_timeout_sec,
+                )
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("swagger_docs_stop_failed", error=str(exc))
         for platform in config.active_platforms:
             try:
                 await asyncio.wait_for(
@@ -169,6 +188,44 @@ async def lifespan(app: FastAPI):
 async def _cleanup_job(audit_days: int, conv_days: int) -> None:
     await AuditRepository.cleanup(audit_days)
     await ConversationRepository.cleanup(conv_days)
+
+
+def _start_docs_server(settings) -> tuple[uvicorn.Server, asyncio.Task]:
+    docs_app = create_docs_app(
+        enabled=True,
+        paths=settings.swagger_docs_paths,
+        openapi_path=settings.swagger_docs_openapi_path,
+        try_it_out_enabled=settings.swagger_docs_try_it_out_enabled,
+        core_mcp_base_url=settings.core_mcp_base_url,
+    )
+    uvicorn_config = uvicorn.Config(
+        docs_app,
+        host=settings.swagger_docs_host,
+        port=settings.swagger_docs_port,
+        log_level="info",
+        lifespan="off",
+    )
+    server = uvicorn.Server(uvicorn_config)
+
+    async def _serve_docs() -> None:
+        try:
+            await server.serve()
+        except OSError as exc:
+            logger.warning(
+                "swagger_docs_start_failed",
+                host=settings.swagger_docs_host,
+                port=settings.swagger_docs_port,
+                error=str(exc),
+            )
+
+    task = asyncio.create_task(_serve_docs(), name="swagger-docs-server")
+    logger.info(
+        "swagger_docs_starting",
+        host=settings.swagger_docs_host,
+        port=settings.swagger_docs_port,
+        paths=settings.swagger_docs_paths,
+    )
+    return server, task
 
 
 def create_app() -> FastAPI:
@@ -190,7 +247,6 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    import uvicorn
     uvicorn.run(
         "src.main:app",
         host=os.environ.get("HOST", "0.0.0.0"),  # noqa: S104

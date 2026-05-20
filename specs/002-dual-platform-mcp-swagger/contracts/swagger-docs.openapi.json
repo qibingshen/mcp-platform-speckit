@@ -1,0 +1,218 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MCP Dual-Platform Swagger Documentation Service",
+    "version": "1.0.0",
+    "description": "Auxiliary Swagger UI/OpenAPI service for DingTalk and Feishu MCP tools. The documentation service does not replace MCP invocation and does not implement business logic directly."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Default Swagger documentation service"
+    },
+    {
+      "url": "http://localhost:3000",
+      "description": "Default core MCP service used by Try it out proxy"
+    }
+  ],
+  "tags": [
+    {"name": "swagger-docs", "description": "Swagger UI and OpenAPI document endpoints"},
+    {"name": "mcp-debug", "description": "Controlled online debug proxy into standard MCP tool calls"},
+    {"name": "document", "description": "DingTalk/Feishu document MCP tools"},
+    {"name": "report", "description": "Report generation MCP tools"},
+    {"name": "robot", "description": "Enterprise robot MCP tools"}
+  ],
+  "paths": {
+    "/swagger": {
+      "get": {
+        "tags": ["swagger-docs"],
+        "summary": "Open Swagger UI",
+        "description": "Returns the browser Swagger UI page when documentation is enabled.",
+        "responses": {
+          "200": {"description": "Swagger UI HTML"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "404": {"description": "Documentation service or route disabled"}
+        }
+      }
+    },
+    "/docs": {
+      "get": {
+        "tags": ["swagger-docs"],
+        "summary": "Open Swagger UI alias",
+        "description": "Alias route for the Swagger UI page when configured.",
+        "responses": {
+          "200": {"description": "Swagger UI HTML"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "404": {"description": "Documentation service or route disabled"}
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "tags": ["swagger-docs"],
+        "summary": "Get generated OpenAPI document",
+        "description": "Returns the generated OpenAPI document built from runtime MCP tool definitions, code-owned metadata, and global error codes.",
+        "responses": {
+          "200": {
+            "description": "Generated OpenAPI document",
+            "content": {
+              "application/json": {
+                "schema": {"type": "object"}
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "404": {"description": "Documentation service or route disabled"}
+        }
+      }
+    },
+    "/swagger/try-it-out": {
+      "post": {
+        "tags": ["mcp-debug"],
+        "summary": "Execute a standard MCP tool call from Swagger UI",
+        "description": "Controlled proxy for Swagger UI Try it out. The request must be converted to the standard /mcp/tools/call payload and executed through the existing MCP business path.",
+        "security": [
+          {"ApiKeyAuth": []},
+          {"BearerAuth": []}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/McpToolCallRequest"},
+              "examples": {
+                "query_history": {
+                  "summary": "Query robot history",
+                  "value": {
+                    "name": "robot.query_history",
+                    "arguments": {
+                      "platform": "dingtalk",
+                      "corp_id": "ding_xxxxxxxx",
+                      "limit": 20
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Standard MCP success response",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/McpToolCallSuccess"}
+              }
+            }
+          },
+          "400": {"$ref": "#/components/responses/BadRequest"},
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "429": {"$ref": "#/components/responses/RateLimit"},
+          "500": {"$ref": "#/components/responses/InternalError"},
+          "502": {"$ref": "#/components/responses/PlatformApiError"},
+          "503": {"$ref": "#/components/responses/CapacityExceeded"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key"
+      },
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "McpToolCallRequest": {
+        "type": "object",
+        "required": ["name", "arguments"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Runtime MCP tool name, for example document.create or robot.query_history."
+          },
+          "arguments": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Arguments validated against the selected runtime tool input schema."
+          }
+        }
+      },
+      "McpToolCallSuccess": {
+        "type": "object",
+        "properties": {
+          "result": {"type": "object", "additionalProperties": true},
+          "trace_id": {"type": "string"}
+        },
+        "additionalProperties": true
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["error", "message"],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "missing_required_field",
+              "invalid_platform",
+              "platform_disabled",
+              "unauthorized",
+              "permission_denied",
+              "resource_not_found",
+              "rate_limit_exceeded",
+              "platform_api_error",
+              "sse_capacity_exceeded",
+              "internal_error"
+            ]
+          },
+          "message": {"type": "string"},
+          "field": {"type": "string"},
+          "trace_id": {"type": "string"}
+        },
+        "additionalProperties": true
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Validation or request shape error",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}}
+      },
+      "Unauthorized": {
+        "description": "Missing or invalid authentication credentials",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}}
+      },
+      "Forbidden": {
+        "description": "Authenticated caller lacks permission",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}}
+      },
+      "RateLimit": {
+        "description": "Rate limit exceeded",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}}
+      },
+      "PlatformApiError": {
+        "description": "Downstream platform API error",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}}
+      },
+      "CapacityExceeded": {
+        "description": "Local service capacity exceeded",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}}
+      },
+      "InternalError": {
+        "description": "Unexpected internal error",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}}
+      }
+    }
+  },
+  "x-implementation-notes": {
+    "toolSource": "src.router.mcp_router.TOOLS",
+    "errorSource": "src.core.errors",
+    "tryItOutExecution": "Proxy to core /mcp/tools/call; never execute business services directly from docs app",
+    "shutdownBoundary": "If docs port is occupied, disable docs service instance and keep core MCP service available"
+  }
+}

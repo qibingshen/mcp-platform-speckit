@@ -8,6 +8,83 @@ from fastapi.responses import JSONResponse
 
 from .tracing import get_trace_id
 
+_GLOBAL_ERROR_CODES: list[dict[str, Any]] = [
+    {
+        "code": "missing_required_field",
+        "http_status": 400,
+        "category": "validation",
+        "retryable": False,
+        "description": "A required request field is missing or empty.",
+    },
+    {
+        "code": "invalid_platform",
+        "http_status": 400,
+        "category": "validation",
+        "retryable": False,
+        "description": "The requested platform is not one of the configured supported platforms.",
+    },
+    {
+        "code": "platform_disabled",
+        "http_status": 400,
+        "category": "validation",
+        "retryable": False,
+        "description": "The requested platform is supported by the service but disabled by configuration.",
+    },
+    {
+        "code": "unauthorized",
+        "http_status": 401,
+        "category": "auth",
+        "retryable": False,
+        "description": "Authentication credentials are missing, malformed, expired, or invalid.",
+    },
+    {
+        "code": "permission_denied",
+        "http_status": 403,
+        "category": "permission",
+        "retryable": False,
+        "description": "The caller is authenticated but does not have permission for the requested operation.",
+    },
+    {
+        "code": "resource_not_found",
+        "http_status": 404,
+        "category": "validation",
+        "retryable": False,
+        "description": "The requested document, task, conversation, or route does not exist.",
+    },
+    {
+        "code": "rate_limit_exceeded",
+        "http_status": 429,
+        "category": "capacity",
+        "retryable": True,
+        "description": "The local service or downstream office platform rate limit has been reached.",
+    },
+    {
+        "code": "platform_api_error",
+        "http_status": 502,
+        "category": "platform",
+        "retryable": True,
+        "description": "The downstream DingTalk or Feishu platform returned an error or unavailable response.",
+    },
+    {
+        "code": "sse_capacity_exceeded",
+        "http_status": 503,
+        "category": "capacity",
+        "retryable": True,
+        "description": "The SSE event stream capacity is exhausted.",
+    },
+    {
+        "code": "internal_error",
+        "http_status": 500,
+        "category": "internal",
+        "retryable": False,
+        "description": "An unexpected internal service error occurred.",
+    },
+]
+
+
+def global_error_codes() -> list[dict[str, Any]]:
+    return [item.copy() for item in _GLOBAL_ERROR_CODES]
+
 
 class MCPError(Exception):
     """所有业务错误的基类。"""
@@ -68,6 +145,11 @@ class PermissionDeniedError(MCPError):
 class ResourceNotFoundError(MCPError):
     error_code = "resource_not_found"
     http_status = 404
+
+
+class RateLimitExceededError(MCPError):
+    error_code = "rate_limit_exceeded"
+    http_status = 429
 
 
 class PlatformAPIError(MCPError):

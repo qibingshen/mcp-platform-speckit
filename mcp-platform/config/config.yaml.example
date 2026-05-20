@@ -48,3 +48,13 @@ global_settings:
   llm_fallback_enabled: false
   llm_api_url: ""
   admin_user_ids: []
+  swagger_docs_enabled: false
+  swagger_docs_host: 127.0.0.1
+  swagger_docs_port: 8080
+  swagger_docs_paths:
+    - /swagger
+    - /docs
+  swagger_docs_openapi_path: /openapi.json
+  swagger_docs_try_it_out_enabled: true
+  swagger_docs_environment_policy: manual
+  core_mcp_base_url: http://127.0.0.1:3000
