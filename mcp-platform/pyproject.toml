@@ -32,6 +32,9 @@ dependencies = [
     "pycryptodome>=3.20.0",
 ]
 
+[project.scripts]
+mcp-platform = "src.cli.main:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0.0",

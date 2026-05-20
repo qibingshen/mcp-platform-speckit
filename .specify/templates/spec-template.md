@@ -5,6 +5,8 @@
 **Status**: Draft  
 **Input**: User description: "$ARGUMENTS"
 
+**Language Constraint**: 生成的需求、说明、示例和后续注释要求 MUST 使用中文；协议字段、代码标识符、命令、路径和第三方专有名词可保留原文。
+
 ## User Scenarios & Testing *(mandatory)*
 
 <!--
@@ -76,6 +78,8 @@
 - How does system handle [error scenario]?
 
 ## Requirements *(mandatory)*
+
+所有需求正文、验收说明、边界条件和业务解释 MUST 使用中文生成。仅协议字段、代码标识符、命令、路径、HTTP Header、环境变量和第三方专有名词可保留原文。
 
 <!--
   ACTION REQUIRED: The content in this section represents placeholders.

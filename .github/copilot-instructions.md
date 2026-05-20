@@ -4,6 +4,8 @@ Auto-generated from all feature plans. Last updated: 2026-05-20
 
 ## Active Technologies
 
+- Python 3.11+ + FastAPI、Pydantic v2、SQLAlchemy async、Alembic、uvicorn、httpx、PyYAML、python-dotenv、structlog、APScheduler、DingTalk 官方 SDK、Feishu `lark-oapi`；CLI 优先采用 Python 标准库 `argparse`，避免新增运行时依赖 (003-cli-mcp-tools)
+- 继续使用现有 SQLite/PostgreSQL + SQLAlchemy async + Alembic；CLI 不新增业务持久化表，仅读写现有 YAML/.env 配置和调用既有服务接口 (003-cli-mcp-tools)
 - Python 3.11+ + FastAPI, Pydantic v2, SQLAlchemy async, MCP HTTP+SSE, Jinja2, APScheduler (001-mcp-core-modules)
 - 文档变更不新增存储；现有 SQLite/PostgreSQL + Alembic 保持不变 (001-mcp-core-modules)
 - Python 3.11+（asyncio 原生 async/await，充分利用 FastAPI + asyncio SSE） (001-mcp-core-modules)
@@ -13,14 +15,14 @@ Auto-generated from all feature plans. Last updated: 2026-05-20
 ## Project Structure
 
 ```text
-backend/
-frontend/
+mcp-platform/
+specs/
 tests/
 ```
 
 ## Commands
 
-cd src; pytest; ruff check .
+cd mcp-platform; ..\.venv\Scripts\python.exe -m pytest tests; ..\.venv\Scripts\python.exe -m ruff check src tests
 
 ## Code Style
 
@@ -28,9 +30,10 @@ Python 3.11+（asyncio 原生 async/await，充分利用 FastAPI + asyncio SSE�
 
 ## Recent Changes
 
+- 003-cli-mcp-tools: Added Python 3.11+ + FastAPI、Pydantic v2、SQLAlchemy async、Alembic、uvicorn、httpx、PyYAML、python-dotenv、structlog、APScheduler、DingTalk 官方 SDK、Feishu `lark-oapi`；CLI 优先采用 Python 标准库 `argparse`，避免新增运行时依赖
 - 003-dual-platform-mcp-swagger: Added Python 3.11+（当前项目约束；本地可运行于 Python 3.12） + FastAPI, Pydantic v2, SQLAlchemy async, Alembic, uvicorn, Jinja2, APScheduler, structlog, httpx, DingTalk 官方 SDK, Feishu `lark-oapi`; Swagger UI/OpenAPI 优先复用 FastAPI 内置 OpenAPI 生成能力和 Swagger UI 资源
 - 001-mcp-core-modules: Added Python 3.11+ + FastAPI, Pydantic v2, SQLAlchemy async, MCP HTTP+SSE, Jinja2, APScheduler
-- 001-mcp-core-modules: Added Python 3.11+（asyncio 原生 async/await，充分利用 FastAPI + asyncio SSE）
 
 <!-- MANUAL ADDITIONS START -->
+- 生成或实质性修改的需求、计划、任务、清单、风险预案、README、接口文档、部署文档、代码注释和文档字符串必须使用中文；协议字段、MCP Tool 名称、JSON Schema 字段、HTTP Header、环境变量、命令、路径、包名和代码标识符保留原文。
 <!-- MANUAL ADDITIONS END -->

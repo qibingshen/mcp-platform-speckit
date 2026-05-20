@@ -63,6 +63,17 @@ http://127.0.0.1:8080/openapi.json
 
 生产环境建议保持 `swagger_docs_enabled: false` 或 `swagger_docs_environment_policy: production`。Swagger Try it out 会代理到标准 `/mcp/tools/call`，不会绕过鉴权、权限、审计日志、trace_id 或平台路由。
 
+CLI 命令行工具可作为本地运维、配置和业务调用入口；业务命令仍统一调用 `/mcp/tools/call`，不会绕过 MCP 主链路：
+
+```powershell
+pip install -e .
+mcp-platform service status --output json
+mcp-platform docs enable --config config/config.yaml
+mcp-platform document create --platform dingtalk --corp-id corpDemo --title 示例文档
+```
+
+完整 CLI 使用说明见 [docs/cli.md](docs/cli.md)。部署、安全和运维说明分别见 [docs/deployment.md](docs/deployment.md)、[docs/security.md](docs/security.md) 和 [docs/operations.md](docs/operations.md)。
+
 Docker 启动：
 
 ```powershell
@@ -154,4 +165,4 @@ pytest
 ruff check .
 ```
 
-当前测试覆盖配置加载、模板渲染、命令解析、Mock 文档生命周期、Swagger OpenAPI 生成、Swagger UI 路由和 Try it out 代理。真实钉钉/飞书 API 需要在沙箱企业中补充凭证后做联调。
+当前测试覆盖配置加载、模板渲染、命令解析、Mock 文档生命周期、Swagger OpenAPI 生成、Swagger UI 路由、Try it out 代理、CLI 契约、CLI 与 MCP 对齐、CLI 配置写入和业务 HTTP 调用。真实钉钉/飞书 API 需要在沙箱企业中补充凭证后做联调。

@@ -1,29 +1,34 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-版本变更：（空白模板）→ 1.0.0
-类型：MAJOR — 首次制定，全量填充项目宪法
+版本变更：1.0.0 → 1.1.0
+类型：MINOR — 新增中文文档与注释治理原则，并同步计划/任务/运行时指导
 
-新增原则（7条）：
-  I.   MCP 协议标准化（非妥协项）
-  II.  钉钉官方 SDK 优先
-  III. 能力边界清晰分层
-  IV.  可观测性与操作留痕（非妥协项）
-  V.   配置驱动多租户隔离
-  VI.  文档统一归档规范
-  VII. 机器人话术分层管控
+变更原则：
+  I.   MCP 协议标准化（未变）
+  II.  钉钉官方 SDK 优先（未变）
+  III. 能力边界清晰分层（未变）
+  IV.  可观测性与操作留痕（未变）
+  V.   配置驱动多租户隔离（未变）
+  VI.  文档统一归档规范（未变）
+  VII. 机器人话术分层管控（未变）
+  VIII. 中文文档与注释（新增）
 
 新增章节：
-  - 技术约束与安全规范
-  - 业务规范与合规要求
-  - 部署与运维规范
-  - 治理（Governance）
+  - 无新增顶级章节
+
+移除章节：
+  - 无
 
 模板同步状态：
-  ✅ plan-template.md       — Constitution Check 门控已可引用本宪法原则
-  ✅ spec-template.md       — 用户故事验收场景已对齐能力边界分层原则（III）
-  ✅ tasks-template.md      — 任务分类已对齐基础设施（多租户配置、日志）优先完成要求
-  ✅ constitution-template.md — 源模板无需修改
+  ✅ .specify/templates/plan-template.md — Constitution Check 已加入中文文档与注释门控
+  ✅ .specify/templates/spec-template.md — 需求模板已加入中文生成约束
+  ✅ .specify/templates/tasks-template.md — 收尾任务已加入中文文档/注释核查
+  ✅ .specify/templates/constitution-template.md — 通用模板无需项目特化修改
+  ✅ .specify/templates/checklist-template.md — 通用模板无需项目特化修改
+  ✅ .specify/templates/agent-file-template.md — 通用模板无需项目特化修改
+  ✅ .specify/templates/commands/*.md — 目录不存在，无需更新
+  ✅ .github/copilot-instructions.md — 运行时指导已加入中文生成约束
 
 延迟项：
   无
@@ -117,6 +122,22 @@ SYNC IMPACT REPORT
 
 **理由**：内外话术混用是企业信息安全的重大隐患，分层管控是合规运营的底线要求。
 
+### VIII. 中文文档与注释
+
+本项目生成、维护和提交的文档与代码注释 MUST 使用中文：
+
+- 需求规格、计划、任务、清单、风险预案、README、接口文档、部署文档和
+  运维说明 MUST 以中文为主，不得生成英文主文档。
+- 新增代码注释、文档字符串、示例说明和配置说明 MUST 使用中文；仅当引用
+  协议字段、第三方 API 名称、异常类名、命令、路径或行业固定术语时，可保留英文原文。
+- 对外协议字段、MCP Tool 名称、JSON Schema 字段名、HTTP Header、环境变量、
+  包名和代码标识符 MUST 保持技术契约原文，不得为了中文化破坏兼容性。
+- 若修改历史英文文档或注释，涉及的新增段落和实质性改写 MUST 同步转为中文；
+  非本次变更范围的历史英文内容可逐步治理。
+
+**理由**：项目面向中文企业办公场景，统一中文文档和注释可降低交付、运维、
+审计和二次开发成本，同时避免因翻译口径不一致造成需求误读。
+
 ## 技术约束与安全规范
 
 **协议与接口**
@@ -145,6 +166,11 @@ SYNC IMPACT REPORT
 - 业务数据抓取前 MUST 校验数据源连接可用性，不可用时 MUST 快速失败并报错，禁止生成空白报告。
 - 报告模板变更 MUST 经过负责人审批后方可生效。
 - 报告内容 MUST 包含数据截止时间戳，禁止使用无时间标注的数据。
+
+**文档与注释语言规范**
+- 所有新生成或实质性修改的项目文档 MUST 使用中文正文。
+- 所有新增代码注释和文档字符串 MUST 使用中文表达业务意图、边界和风险。
+- 技术契约名称、代码标识符、命令、路径和第三方专有名词 MUST 保留原文。
 
 **机器人运营规范**
 - 关键词应答规则 MUST 存储在可热更新的配置中，无需重启服务即可生效。
@@ -176,10 +202,11 @@ SYNC IMPACT REPORT
 **合规检查**
 - 所有特性开发的 `plan.md` MUST 包含 Constitution Check 门控，逐条对照本宪法原则。
 - 代码评审 MUST 验证新 MCP Tool 符合原则 I（协议标准化）和原则 III（能力边界）。
+- 代码评审 MUST 验证新增文档和新增注释符合原则 VIII（中文文档与注释）。
 - 每季度进行一次宪法合规性自查，结果记录于项目 Wiki。
 
 **运行时开发指南**：参见 `.specify/memory/` 目录下各功能模块的补充说明文档。
 
 ---
 
-**Version**: 1.0.0 | **Ratified**: 2026-05-19 | **Last Amended**: 2026-05-19
+**Version**: 1.1.0 | **Ratified**: 2026-05-19 | **Last Amended**: 2026-05-20

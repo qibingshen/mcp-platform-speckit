@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CLI Command Contract",
+  "description": "CLI 命令定义契约。业务命令必须映射到已有 MCP Tool 或服务内置接口，不允许形成 CLI 专属业务路径。",
+  "type": "object",
+  "required": ["group", "name", "description", "operation_type", "arguments", "requires_auth", "risk_level"],
+  "properties": {
+    "group": {
+      "type": "string",
+      "enum": ["service", "config", "document", "report", "robot", "docs", "diagnostics"],
+      "description": "命令分组"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$",
+      "description": "子命令名称"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "中文帮助说明"
+    },
+    "operation_type": {
+      "type": "string",
+      "enum": ["admin", "business", "diagnostic", "config"],
+      "description": "操作类型"
+    },
+    "mcp_tool_name": {
+      "type": "string",
+      "pattern": "^[a-z]+\\.[a-z_]+$",
+      "description": "对应 MCP Tool 名称，业务命令必填"
+    },
+    "arguments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "flag", "type", "required", "sensitive"],
+        "properties": {
+          "name": {"type": "string"},
+          "flag": {"type": "string", "pattern": "^--[a-z][a-z0-9-]*$"},
+          "type": {"type": "string", "enum": ["string", "integer", "boolean", "array", "object", "file"]},
+          "required": {"type": "boolean"},
+          "choices": {"type": "array", "items": {"type": "string"}},
+          "default": {},
+          "sensitive": {"type": "boolean"},
+          "interactive_prompt": {"type": "string"},
+          "maps_to": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "requires_auth": {"type": "boolean"},
+    "risk_level": {
+      "type": "string",
+      "enum": ["read", "write", "dangerous"]
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"operation_type": {"const": "business"}}},
+      "then": {"required": ["mcp_tool_name"]}
+    }
+  ],
+  "additionalProperties": false
+}

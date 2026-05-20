@@ -1,0 +1,14 @@
+{
+  "success": {
+    "ok": true,
+    "command": "service status",
+    "operation_type": "diagnostic",
+    "trace_id": "trace-demo",
+    "data": {
+      "status": "ok"
+    },
+    "warnings": [],
+    "next_steps": [],
+    "exit_code": 0
+  }
+}

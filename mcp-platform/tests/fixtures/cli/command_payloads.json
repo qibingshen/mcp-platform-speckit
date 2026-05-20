@@ -1,0 +1,19 @@
+{
+  "document.create": {
+    "platform": "dingtalk",
+    "corp_id": "corpDemo",
+    "title": "CLI 示例文档"
+  },
+  "report.generate": {
+    "platform": "dingtalk",
+    "corp_id": "corpDemo",
+    "template_id": "daily",
+    "report_title": "研发日报"
+  },
+  "robot.send": {
+    "platform": "dingtalk",
+    "corp_id": "corpDemo",
+    "group_id": "group-001",
+    "content": "部署完成"
+  }
+}

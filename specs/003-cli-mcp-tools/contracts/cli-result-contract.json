@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CLI Result Contract",
+  "description": "CLI 统一输出契约。human 输出由该结构渲染，json 输出必须直接符合该结构。",
+  "type": "object",
+  "required": ["ok", "command", "operation_type", "trace_id", "exit_code"],
+  "properties": {
+    "ok": {
+      "type": "boolean",
+      "description": "命令是否执行成功"
+    },
+    "command": {
+      "type": "string",
+      "description": "完整命令路径"
+    },
+    "operation_type": {
+      "type": "string",
+      "enum": ["admin", "business", "diagnostic", "config"],
+      "description": "操作类型"
+    },
+    "trace_id": {
+      "type": "string",
+      "description": "调用链追踪标识"
+    },
+    "data": {
+      "type": ["object", "array", "string", "number", "boolean", "null"],
+      "description": "成功结果。业务命令中必须与 MCP result 语义一致。"
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": {"type": "string"},
+        "message": {"type": "string"},
+        "category": {"type": "string"},
+        "retryable": {"type": "boolean"},
+        "details": {"type": "object"}
+      },
+      "additionalProperties": false
+    },
+    "warnings": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "next_steps": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "exit_code": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "进程退出码"
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"ok": {"const": false}}},
+      "then": {"required": ["error"]}
+    },
+    {
+      "if": {"properties": {"ok": {"const": true}}},
+      "then": {"properties": {"exit_code": {"const": 0}}}
+    }
+  ],
+  "additionalProperties": false
+}
