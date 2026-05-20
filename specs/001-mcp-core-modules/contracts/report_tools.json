@@ -1,0 +1,186 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Report Tools — MCP Tool Definitions",
+  "description": "智能报告生成 MCP Tool Schema 定义（钉钉 + 飞书双平台）",
+  "version": "1.0.0",
+  "tools": [
+    {
+      "name": "report_generate",
+      "description": "基于指定数据源和报告模板生成文档报告，并写入知识库归档目录。60 秒内完成同步返回文档 ID；超时自动转异步任务，返回任务 ID 供状态查询。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": ["dingtalk", "feishu"],
+            "description": "目标平台，必填。"
+          },
+          "corp_id": {
+            "type": "string",
+            "description": "企业 ID。多企业配置时必填。"
+          },
+          "template_id": {
+            "type": "string",
+            "enum": ["tpl_daily", "tpl_project", "tpl_stats"],
+            "description": "报告模板 ID。tpl_daily=日报，tpl_project=项目报告，tpl_stats=数据统计报告。"
+          },
+          "data_source_type": {
+            "type": "string",
+            "enum": ["local_file", "http_api", "dingtalk_form"],
+            "description": "数据来源类型。"
+          },
+          "data_source_config": {
+            "type": "object",
+            "description": "数据源配置，结构由 data_source_type 决定（见子 schema）。",
+            "oneOf": [
+              {
+                "title": "local_file 配置",
+                "properties": {
+                  "file_path": {
+                    "type": "string",
+                    "description": "本地文件路径（JSON / CSV）。"
+                  },
+                  "encoding": { "type": "string", "default": "utf-8" }
+                },
+                "required": ["file_path"]
+              },
+              {
+                "title": "http_api 配置",
+                "properties": {
+                  "url": { "type": "string", "format": "uri" },
+                  "method": { "type": "string", "enum": ["GET", "POST"], "default": "GET" },
+                  "headers": {
+                    "type": "object",
+                    "additionalProperties": { "type": "string" },
+                    "description": "请求头。密钥类 header 值应通过环境变量注入，此处仅配置 header 名称。"
+                  },
+                  "timeout_sec": { "type": "integer", "default": 30, "maximum": 55 },
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "enabled": { "type": "boolean", "default": false },
+                      "page_size": { "type": "integer", "default": 500, "maximum": 1000 },
+                      "page_param": { "type": "string", "default": "page" },
+                      "size_param": { "type": "string", "default": "page_size" }
+                    }
+                  }
+                },
+                "required": ["url"]
+              },
+              {
+                "title": "dingtalk_form 配置",
+                "properties": {
+                  "form_uuid": { "type": "string", "description": "钉钉宜搭表单 UUID。" },
+                  "filter_conditions": {
+                    "type": "object",
+                    "description": "表单数据过滤条件（字段名 → 过滤值）。",
+                    "additionalProperties": true
+                  },
+                  "date_range": {
+                    "type": "object",
+                    "properties": {
+                      "start": { "type": "string", "format": "date" },
+                      "end": { "type": "string", "format": "date" }
+                    }
+                  }
+                },
+                "required": ["form_uuid"]
+              }
+            ]
+          },
+          "target_dir_path": {
+            "type": "string",
+            "description": "报告文档归档目录路径（相对于 archive_dir_path）。"
+          },
+          "report_title": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "报告文档标题。支持日期变量：{date}、{year}、{month}、{week}。"
+          },
+          "triggered_by": {
+            "type": "string",
+            "description": "触发来源标识（用于审计日志）。如 'scheduler:daily-job'、'mcp:user:alice'。"
+          },
+          "notify_on_complete": {
+            "type": "boolean",
+            "default": true,
+            "description": "异步任务完成后是否通过 SSE 推送完成通知。"
+          }
+        },
+        "required": ["platform", "template_id", "data_source_type", "data_source_config", "target_dir_path", "report_title"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["completed", "pending"],
+            "description": "completed=同步完成，pending=已转异步任务。"
+          },
+          "doc_id": {
+            "type": "string",
+            "description": "status=completed 时返回生成的文档 ID。"
+          },
+          "task_id": {
+            "type": "string",
+            "description": "status=pending 时返回异步任务 ID，可用 report_task_status 查询进度。"
+          },
+          "report_metadata": {
+            "type": "object",
+            "description": "报告元数据，status=completed 时填充。",
+            "properties": {
+              "template_id": { "type": "string" },
+              "data_source_type": { "type": "string" },
+              "generated_at": { "type": "string", "format": "date-time" },
+              "triggered_by": { "type": "string" },
+              "row_count": { "type": "integer", "description": "数据行数。" }
+            }
+          },
+          "trace_id": { "type": "string" }
+        },
+        "required": ["status", "trace_id"]
+      }
+    },
+    {
+      "name": "report_task_status",
+      "description": "查询报告生成异步任务的当前状态和进度。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "platform": { "type": "string", "enum": ["dingtalk", "feishu"] },
+          "corp_id": { "type": "string" },
+          "task_id": {
+            "type": "string",
+            "description": "由 report_generate 返回的任务 ID（status=pending 时）。"
+          }
+        },
+        "required": ["platform", "task_id"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "task_id": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "processing", "completed", "failed"]
+          },
+          "progress_pct": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "完成百分比（processing 状态时返回）。"
+          },
+          "doc_id": { "type": "string", "description": "status=completed 时填充。" },
+          "error_code": { "type": "string", "description": "status=failed 时填充。" },
+          "error_message": { "type": "string" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "completed_at": { "type": "string", "format": "date-time" },
+          "trace_id": { "type": "string" }
+        },
+        "required": ["task_id", "status", "trace_id"]
+      }
+    }
+  ]
+}

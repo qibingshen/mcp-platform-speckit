@@ -1,0 +1,19 @@
+# 外部话术（外部群 / 客户群）
+# !!! 禁止包含内部文档 URL、员工姓名、部门信息、内部协议链接 !!!
+channel: external
+greetings:
+  welcome: "您好，您可以使用 /帮助 查看可用功能。"
+prompts:
+  ask_title: "请提供主题："
+  ask_confirm: "确认提交？请回复 是 / 否"
+results:
+  doc_created: "✅ 内容已成功记录。"
+  doc_create_failed: "❌ 操作未能完成，请稍后重试。"
+  report_async: "📨 您的请求已受理，处理完毕后会另行通知。"
+  report_done: "✅ 您的请求已处理完毕。"
+  report_failed: "❌ 操作未能完成。"
+  cmd_unrecognized: "未识别该指令，请回复 /帮助 查看可用功能。"
+  permission_denied: "⛔ 当前账号无权执行该操作。"
+  session_timeout: "对话已超时，请重新发起。"
+  session_max_turns: "对话轮次较多，已重置，请重新发起。"
+  service_restart: "服务暂时不可用，请稍后重试。"

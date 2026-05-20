@@ -1,0 +1,22 @@
+[Unit]
+Description=MCP Platform Service (DingTalk + Feishu)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/mcp-platform
+EnvironmentFile=-/opt/mcp-platform/.env
+ExecStart=/opt/mcp-platform/.venv/bin/uvicorn src.main:app --host 0.0.0.0 --port 3000
+Restart=on-failure
+RestartSec=5
+User=mcp
+Group=mcp
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/mcp-platform
+
+[Install]
+WantedBy=multi-user.target

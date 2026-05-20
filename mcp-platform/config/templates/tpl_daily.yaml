@@ -1,0 +1,32 @@
+template_id: tpl_daily
+display_name: "日报模板"
+title_pattern: "日报_{YYYYMMDD}_{triggered_by}"
+sections:
+  - id: meta
+    type: paragraph
+    text: |
+      生成时间：{generated_at}
+      数据截止：{data_cutoff}
+      数据来源：{data_source_label}
+      触发方：{triggered_by}
+  - id: summary
+    type: heading
+    level: 2
+    text: "今日概要"
+  - id: summary_body
+    type: paragraph
+    field: summary_text          # 数据源字段映射
+  - id: highlights
+    type: heading
+    level: 2
+    text: "重点事项"
+  - id: highlights_list
+    type: list
+    field: highlights            # 数组类型
+  - id: risks
+    type: heading
+    level: 2
+    text: "风险与阻塞"
+  - id: risks_body
+    type: paragraph
+    field: risks_text

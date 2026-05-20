@@ -1,50 +1,185 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+SYNC IMPACT REPORT
+==================
+版本变更：（空白模板）→ 1.0.0
+类型：MAJOR — 首次制定，全量填充项目宪法
 
-## Core Principles
+新增原则（7条）：
+  I.   MCP 协议标准化（非妥协项）
+  II.  钉钉官方 SDK 优先
+  III. 能力边界清晰分层
+  IV.  可观测性与操作留痕（非妥协项）
+  V.   配置驱动多租户隔离
+  VI.  文档统一归档规范
+  VII. 机器人话术分层管控
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+新增章节：
+  - 技术约束与安全规范
+  - 业务规范与合规要求
+  - 部署与运维规范
+  - 治理（Governance）
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+模板同步状态：
+  ✅ plan-template.md       — Constitution Check 门控已可引用本宪法原则
+  ✅ spec-template.md       — 用户故事验收场景已对齐能力边界分层原则（III）
+  ✅ tasks-template.md      — 任务分类已对齐基础设施（多租户配置、日志）优先完成要求
+  ✅ constitution-template.md — 源模板无需修改
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+延迟项：
+  无
+-->
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+# 钉钉MCP中控服务 Constitution
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+## 核心原则
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+### I. MCP 协议标准化（非妥协项）
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+本服务对外暴露的全部功能 MUST 严格遵循 MCP（Model Context Protocol）协议规范：
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- 所有 Tool 定义 MUST 包含 `name`、`description`、`inputSchema`（JSON Schema Draft-07）三要素，不得缺省。
+- Tool 入参与出参 MUST 经过 JSON Schema 校验，校验失败 MUST 返回标准 MCP 错误响应，不得静默降级。
+- 禁止引入私有协议扩展字段，除非在协议版本字段中显式声明扩展版本号。
+- MCP 协议版本升级时 MUST 同步更新所有 Tool Schema，并通过向后兼容性评审后方可上线。
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+**理由**：中控服务作为多 AI Agent 调用的统一入口，协议一致性是互操作性的根基，任何私有偏差都将导致下游 Agent 调用失败。
 
-## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
+### II. 钉钉官方 SDK 优先
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+所有对钉钉开放平台的调用 MUST 使用钉钉官方 Open Platform SDK：
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+- 禁止通过非官方第三方 wrapper 访问钉钉核心 API（文档、机器人、权限）。
+- SDK 版本 MUST 在依赖清单（`pyproject.toml` / `requirements.txt` / `pom.xml`）中显式锁定。
+- SDK 大版本升级（含 Breaking Change）MUST 经过兼容性评审和回归测试，方可合并。
+- 企业内部自建应用配置（AppKey、AppSecret、AgentId）MUST 兼容官方 SDK 鉴权流程。
+
+**理由**：官方 SDK 确保与钉钉开放平台鉴权机制、API 生命周期管理保持同步，降低因第三方包滞后导致的线上故障风险。
+
+### III. 能力边界清晰分层（非妥协项）
+
+本服务三大能力域 MUST 保持逻辑隔离，不得跨域直接调用内部实现：
+
+| 能力域 | 职责边界 |
+|---|---|
+| **文档操作** | 创建目录、新建在线文档/表格、写入内容、格式化排版、导出 PDF/Word |
+| **报告生成** | 抓取业务数据、自动排版、生成周报/日报/项目报告并直存钉钉文档 |
+| **机器人消息** | 群聊消息监听、关键词应答、智能对话交互、消息推送 |
+
+- 跨能力域调用 MUST 通过定义的内部 Service 接口进行，禁止直接引用其他域的底层实现类。
+- 每个能力域 MUST 有独立的 MCP Tool 命名空间（`doc_*`、`report_*`、`robot_*`）。
+- 新功能开发前 MUST 明确归属能力域，不得创建跨域混合功能的 Tool。
+
+**理由**：边界清晰是可维护性和可测试性的前提，防止能力域之间形成隐式耦合导致变更风险扩散。
+
+### IV. 可观测性与操作留痕（非妥协项）
+
+所有有副作用的操作 MUST 产生结构化日志，且 MUST 可回溯：
+
+- 文档写入操作（创建、写入、导出）MUST 记录：操作时间、操作人/调用方 AppKey、文档 URL、操作类型、结果状态。
+- 机器人对话记录 MUST 可检索，保留周期由部署配置决定（默认 90 天）。
+- 日志分级：`DEBUG`（开发调试）/ `INFO`（正常操作流水）/ `WARN`（降级或重试）/ `ERROR`（操作失败）。
+- 审计日志 MUST 与应用运行日志分开存储，且 MUST 为追加写入模式（不可篡改）。
+- 日志格式 MUST 为结构化 JSON，包含 `timestamp`、`level`、`module`、`trace_id`、`message`、`payload` 字段。
+
+**理由**：企业内部应用的文档与对话操作涉及业务数据安全，留痕是合规和事后审计的最低要求。
+
+### V. 配置驱动多租户隔离
+
+多企业钉钉应用密钥与权限管理 MUST 通过配置驱动，不得硬编码：
+
+- 每个企业/钉钉应用 MUST 有独立配置节（包含 `corp_id`、`app_key`、`app_secret`、`agent_id`、`scope`）。
+- 密钥轮换 MUST 仅需修改配置文件或环境变量，不得触发代码变更。
+- 权限分级（`admin` / `operator` / `reader`）MUST 在 MCP Tool 调用层强制校验，越权调用 MUST 返回 `403` 错误。
+- 不同企业的数据上下文 MUST 严格隔离，禁止跨企业数据泄露。
+
+**理由**：多租户隔离是 SaaS 化和企业内部多部门接入的安全基线，配置驱动降低密钥泄露和误操作风险。
+
+### VI. 文档统一归档规范
+
+所有由本服务生成或写入的钉钉文档 MUST 归档至指定知识库目录：
+
+- 归档路径 MUST 在部署配置中显式声明，不得使用未配置的默认路径。
+- 报告类文档 MUST 包含元数据：生成时间、报告类型、数据来源系统、生成触发方（用户/Agent/定时任务）。
+- 禁止在配置指定路径之外创建游离文档。
+- 导出文件（PDF/Word）MUST 同步上传至对应知识库附件目录，不得仅存本地。
+
+**理由**：统一归档确保文档可被团队查阅和管理，防止文档散落导致知识资产流失。
+
+### VII. 机器人话术分层管控
+
+机器人应答 MUST 区分内部办公与外部访客两套话术体系：
+
+- 内部办公话术：可包含业务数据、内部链接、人员姓名、部门信息。
+- 外部访客话术：MUST 仅包含公开信息，禁止输出任何内部数据、内网链接、员工信息。
+- 话术模板 MUST 可配置，不得硬编码响应文本。
+- 机器人 MUST 根据群聊属性（内部群 / 外部群）或显式配置参数自动选择话术分组。
+- 误触外部话术路由时 MUST 记录 `WARN` 级别日志并通知管理员。
+
+**理由**：内外话术混用是企业信息安全的重大隐患，分层管控是合规运营的底线要求。
+
+## 技术约束与安全规范
+
+**协议与接口**
+- MCP 协议版本：MUST 兼容 MCP Specification v1.x，协议版本字段 MUST 在服务 manifest 中声明。
+- 所有对外接口 MUST 在系统边界处做输入校验（JSON Schema），拒绝格式错误请求，不得传递至下游。
+- API 调用频率 MUST 遵守钉钉开放平台各接口限流规定，触发限流时 MUST 启用指数退避重试（最多 3 次）。
+
+**安全要求**
+- AppKey / AppSecret MUST 通过环境变量或加密配置文件注入，禁止出现在代码仓库中。
+- 服务间通信 MUST 使用 HTTPS/TLS，禁止明文 HTTP 传输敏感凭证。
+- 依赖包 MUST 定期（至少每季度）进行 CVE 扫描，高危漏洞 MUST 在 7 个工作日内完成修复。
+
+**性能基线**
+- 文档写入操作 P95 响应时间 MUST ≤ 5 秒（含钉钉 API 调用时间）。
+- 机器人消息推送 P95 响应时间 MUST ≤ 2 秒。
+- 报告生成（含数据抓取+排版+存储）MUST ≤ 60 秒，超时 MUST 以异步任务方式处理并通知调用方。
+
+## 业务规范与合规要求
+
+**文档归档规范**
+- 知识库根目录 MUST 在 `config/archive.yml` 中统一配置。
+- 文档命名格式：`[类型]_[日期]_[主题]`，例如：`周报_20260519_研发团队`。
+- 文档创建后 MUST 返回文档 URL 给调用方，URL MUST 写入审计日志。
+
+**报告生成规范**
+- 业务数据抓取前 MUST 校验数据源连接可用性，不可用时 MUST 快速失败并报错，禁止生成空白报告。
+- 报告模板变更 MUST 经过负责人审批后方可生效。
+- 报告内容 MUST 包含数据截止时间戳，禁止使用无时间标注的数据。
+
+**机器人运营规范**
+- 关键词应答规则 MUST 存储在可热更新的配置中，无需重启服务即可生效。
+- 未命中任何规则的消息 MUST 记录日志并可选转人工处理，不得静默丢弃。
+- 智能对话轮次上限 MUST 可配置（默认单会话 20 轮），超出后 MUST 提示用户重新开始。
+
+## 部署与运维规范
+
+**部署模式（三种均 MUST 支持）**
+1. **本地调试模式**：支持 `.env` 文件注入配置，日志输出至 stdout，无需外部服务依赖即可启动核心模块。
+2. **容器部署模式**：提供 `Dockerfile` 和 `docker-compose.yml`，配置通过环境变量注入，镜像 MUST 无硬编码密钥。
+3. **服务常驻模式**：支持 systemd / Supervisor / K8s Deployment 方式运行，MUST 提供健康检查端点（`/health`）。
+
+**运维要求**
+- 服务 MUST 支持优雅关闭（Graceful Shutdown），正在处理的请求 MUST 有最长 30 秒的完成窗口。
+- 容器镜像 MUST 提供 `/health`（存活）和 `/ready`（就绪）两个检查端点。
+- 配置热重载 MUST 支持机器人话术和关键词规则，无需重启主进程。
+
+## 治理
+
+本宪法是所有开发决策的最高优先级参考文件，高于口头约定和临时需求。
+
+**修订流程**
+1. 提出修订提案（Proposal），说明修订原则编号、修订原因、影响范围。
+2. 修订 MUST 经过项目负责人审批后方可合并。
+3. 每次修订 MUST 更新版本号（遵循语义化版本）并更新 `Last Amended` 日期。
+4. 涉及 Breaking Change 的修订 MUST 提供迁移计划（Migration Plan）。
+
+**合规检查**
+- 所有特性开发的 `plan.md` MUST 包含 Constitution Check 门控，逐条对照本宪法原则。
+- 代码评审 MUST 验证新 MCP Tool 符合原则 I（协议标准化）和原则 III（能力边界）。
+- 每季度进行一次宪法合规性自查，结果记录于项目 Wiki。
+
+**运行时开发指南**：参见 `.specify/memory/` 目录下各功能模块的补充说明文档。
+
+---
+
+**Version**: 1.0.0 | **Ratified**: 2026-05-19 | **Last Amended**: 2026-05-19

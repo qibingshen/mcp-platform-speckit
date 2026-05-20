@@ -1,0 +1,189 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Robot Tools — MCP Tool Definitions",
+  "description": "机器人对话 MCP Tool Schema 定义（钉钉 + 飞书共享指令集）",
+  "version": "1.0.0",
+  "shared_commands": {
+    "description": "以下指令集在钉钉和飞书平台共享，适配器层处理平台差异。",
+    "commands": [
+      { "name": "/新建文档", "params": ["标题", "目录路径（可选）", "模板（可选）"] },
+      { "name": "/生成日报", "params": ["日期（可选，默认今日）", "数据来源（可选）"] },
+      { "name": "/生成周报", "params": ["起始日期（可选，默认本周）"] },
+      { "name": "/生成报告", "params": ["模板ID", "数据来源类型", "数据来源配置"] },
+      { "name": "/批量导出", "params": ["文档ID列表或目录路径", "格式（pdf/docx）"] },
+      { "name": "/设置权限", "params": ["文档ID", "成员ID列表", "权限级别"] },
+      { "name": "/状态", "params": ["任务ID（可选）"] },
+      { "name": "/帮助", "params": [] }
+    ]
+  },
+  "tools": [
+    {
+      "name": "robot_send_message",
+      "description": "通过机器人向指定群或用户发送消息。支持文本、富文本（Markdown）、卡片三种消息类型。外部话术渠道禁止携带内部数据（文档 URL、员工信息）。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": ["dingtalk", "feishu"],
+            "description": "目标平台，必填。"
+          },
+          "corp_id": { "type": "string" },
+          "target_id": {
+            "type": "string",
+            "description": "消息接收方 ID：群 ID（群消息）或用户 ID（单聊）。"
+          },
+          "target_type": {
+            "type": "string",
+            "enum": ["group", "user"],
+            "description": "接收方类型：群(group)或用户(user)。"
+          },
+          "message_type": {
+            "type": "string",
+            "enum": ["text", "markdown", "card"],
+            "default": "text",
+            "description": "消息类型。card 类型需提供 card_template_id。"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 10000,
+            "description": "消息正文内容。text 类型为纯文本，markdown 类型为 Markdown 格式。"
+          },
+          "card_template_id": {
+            "type": "string",
+            "description": "消息卡片模板 ID（message_type=card 时必填）。"
+          },
+          "card_data": {
+            "type": "object",
+            "description": "卡片模板变量数据（message_type=card 时使用）。",
+            "additionalProperties": true
+          },
+          "speech_channel": {
+            "type": "string",
+            "enum": ["internal", "external"],
+            "default": "internal",
+            "description": "话术渠道。external 时强制禁用 LLM 兜底，禁止输出内部数据。"
+          },
+          "at_user_ids": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "需要 @的用户 ID 列表（群消息有效）。"
+          }
+        },
+        "required": ["platform", "target_id", "target_type", "content"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "message_id": { "type": "string", "description": "平台分配的消息 ID。" },
+          "target_id": { "type": "string" },
+          "platform": { "type": "string" },
+          "sent_at": { "type": "string", "format": "date-time" },
+          "trace_id": { "type": "string" }
+        },
+        "required": ["message_id", "trace_id"]
+      }
+    },
+    {
+      "name": "robot_query_session",
+      "description": "查询指定会话的当前 FSM 状态和已收集参数。用于调试多轮对话进度。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "platform": { "type": "string", "enum": ["dingtalk", "feishu"] },
+          "corp_id": { "type": "string" },
+          "session_id": {
+            "type": "string",
+            "description": "会话 ID（格式：{platform}:{group_id}:{user_id}）。"
+          }
+        },
+        "required": ["platform", "session_id"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": { "type": "string" },
+          "current_intent": { "type": ["string", "null"] },
+          "fsm_state": { "type": ["string", "null"] },
+          "collected_params": { "type": "object" },
+          "current_turns": { "type": "integer" },
+          "last_active_at": { "type": "string", "format": "date-time" },
+          "trace_id": { "type": "string" }
+        },
+        "required": ["session_id", "trace_id"]
+      }
+    },
+    {
+      "name": "robot_reset_session",
+      "description": "重置指定会话的 FSM 状态，清空已收集参数。需 admin 或 operator 权限。用于处理卡死的多轮对话会话。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "platform": { "type": "string", "enum": ["dingtalk", "feishu"] },
+          "corp_id": { "type": "string" },
+          "session_id": { "type": "string" },
+          "reason": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "重置原因（写入审计日志）。"
+          }
+        },
+        "required": ["platform", "session_id"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": { "type": "string" },
+          "reset_at": { "type": "string", "format": "date-time" },
+          "trace_id": { "type": "string" }
+        },
+        "required": ["session_id", "trace_id"]
+      }
+    }
+  ],
+  "standard_error_response": {
+    "description": "所有 MCP Tool 的统一错误响应格式。HTTP 状态码单独设置，此为响应体结构。",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "string",
+          "description": "语义错误码（snake_case），如 permission_denied / resource_not_found。"
+        },
+        "code": {
+          "type": "string",
+          "description": "平台原始错误码前缀，如 DINGTALK_60011 / FEISHU_99991400。"
+        },
+        "message": {
+          "type": "string",
+          "description": "人类可读错误描述（中文），不含内部数据。"
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["dingtalk", "feishu", "system"],
+          "description": "错误来源平台。"
+        },
+        "trace_id": {
+          "type": "string",
+          "description": "关联审计日志的追踪 ID。"
+        }
+      },
+      "required": ["error", "message", "trace_id"]
+    },
+    "error_codes": [
+      { "code": "missing_platform_param", "http_status": 400, "description": "platform 参数缺失" },
+      { "code": "invalid_platform_value", "http_status": 400, "description": "platform 值不在枚举范围内" },
+      { "code": "invalid_input", "http_status": 400, "description": "输入参数 JSON Schema 校验失败" },
+      { "code": "unauthorized", "http_status": 401, "description": "MCP API Key 无效或缺失" },
+      { "code": "permission_denied", "http_status": 403, "description": "调用方权限级别不足" },
+      { "code": "resource_not_found", "http_status": 404, "description": "文档 / 空间 / 任务不存在" },
+      { "code": "rate_limit_exceeded", "http_status": 429, "description": "平台 API 限流，退避重试耗尽" },
+      { "code": "platform_internal_error", "http_status": 502, "description": "平台 SDK 返回内部错误" },
+      { "code": "platform_unavailable", "http_status": 503, "description": "平台不可用（Token 失效 / 网络超时）" },
+      { "code": "internal_error", "http_status": 500, "description": "服务内部未预期异常" }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+# {{ title }}
+
+- 周次：{{ data.week | safe_value }}
+- 概况：{{ data.summary | safe_value }}
+
+## 本周成果
+{% for item in data.get("items", []) %}
+- {{ item | safe_value }}
+{% else %}
+- {{ "" | safe_value }}
+{% endfor %}
+
+## 下周计划
+{% for item in data.get("next_week", []) %}
+- {{ item | safe_value }}
+{% else %}
+- {{ "" | safe_value }}
+{% endfor %}
+
+## 关键指标
+{{ data.kpi | safe_value }}

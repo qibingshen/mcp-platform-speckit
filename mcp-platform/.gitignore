@@ -1,0 +1,49 @@
+# Python 字节码 / 缓存
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# 虚拟环境
+.venv/
+venv/
+
+# 构建产物
+build/
+dist/
+
+# 测试覆盖率
+.coverage
+htmlcov/
+coverage.xml
+
+# 本地数据库
+*.db
+*.sqlite
+*.sqlite3
+
+# 环境变量与密钥（严禁提交）
+.env
+.env.local
+*.pem
+*.key
+secrets/
+
+# 真实配置（保留 .example）
+config/config.yaml
+
+# 日志
+logs/
+*.log
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp

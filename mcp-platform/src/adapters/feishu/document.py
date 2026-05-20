@@ -1,0 +1,143 @@
+"""飞书文档适配器（基于 docx / drive OpenAPI）。"""
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Any
+
+import httpx
+
+from src.core.auth import TokenCache, with_retry
+from src.core.logging import get_logger
+from src.ports import (
+    DocumentCreateRequest,
+    DocumentEditRequest,
+    DocumentInfo,
+    DocumentInsertTableRequest,
+    DocumentMoveRequest,
+    DocumentPermissionRequest,
+)
+from src.ports.document_port import DocumentExportPort, DocumentPort
+from src.ports.models import DocumentExportResult
+
+from .errors import map_feishu_error
+
+logger = get_logger("adapter.feishu.document")
+
+_BASE = "https://open.feishu.cn"
+
+
+class FeishuDocumentAdapter(DocumentPort, DocumentExportPort):
+    platform = "feishu"
+
+    def __init__(self, token_cache: TokenCache, *, retry_max: int = 3, retry_base_ms: int = 200) -> None:
+        self._tokens = token_cache
+        self._retry_max = retry_max
+        self._retry_base_ms = retry_base_ms
+
+    async def _headers(self, app_id: str) -> dict[str, str]:
+        token = await self._tokens.get_token("feishu", app_id)
+        return {"Authorization": f"Bearer {token}", "Content-Type": "application/json; charset=utf-8"}
+
+    async def _request(
+        self, method: str, path: str, *, app_id: str, json: dict | None = None, params: dict | None = None
+    ) -> dict[str, Any]:
+        headers = await self._headers(app_id)
+
+        @with_retry(max_retries=self._retry_max, base_delay_ms=self._retry_base_ms, retry_on=(httpx.HTTPError,))
+        async def _do() -> dict[str, Any]:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                resp = await client.request(method, f"{_BASE}{path}", headers=headers, json=json, params=params)
+                data = resp.json() if resp.content else {}
+                if data.get("code") not in (0, None) or resp.status_code >= 400:
+                    raise map_feishu_error(
+                        data.get("code", resp.status_code),
+                        data.get("msg", "Feishu API 错误"),
+                        payload={"path": path, "status": resp.status_code},
+                    )
+                return data.get("data", data)
+
+        return await _do()
+
+    async def create(self, req: DocumentCreateRequest) -> DocumentInfo:
+        # 飞书 docx：POST /open-apis/docx/v1/documents
+        data = await self._request(
+            "POST",
+            "/open-apis/docx/v1/documents",
+            app_id=req.corp_id,
+            json={"folder_token": req.dir_path or "", "title": req.title},
+        )
+        doc = data.get("document", {})
+        doc_id = str(doc.get("document_id") or "")
+        return DocumentInfo(
+            doc_id=doc_id,
+            title=req.title,
+            url=f"https://feishu.cn/docx/{doc_id}",
+            dir_path=req.dir_path or "/",
+            created_at=datetime.now(UTC),
+        )
+
+    async def edit(self, req: DocumentEditRequest) -> DocumentInfo:
+        await self._request(
+            "PATCH",
+            f"/open-apis/docx/v1/documents/{req.doc_id}/blocks/batch_update",
+            app_id=req.corp_id,
+            json={"requests": req.edits},
+        )
+        return DocumentInfo(doc_id=req.doc_id, title="", url="", dir_path="")
+
+    async def insert_table(self, req: DocumentInsertTableRequest) -> DocumentInfo:
+        await self._request(
+            "POST",
+            f"/open-apis/docx/v1/documents/{req.doc_id}/blocks/{req.insert_at or 'root'}/children",
+            app_id=req.corp_id,
+            json={
+                "children": [{
+                    "block_type": 31,  # table
+                    "table": {"property": {"row_size": len(req.rows), "column_size": len(req.columns or [])}},
+                }],
+            },
+        )
+        return DocumentInfo(doc_id=req.doc_id, title="", url="", dir_path="")
+
+    async def set_permission(self, req: DocumentPermissionRequest) -> None:
+        # 飞书 drive permissions
+        await self._request(
+            "POST",
+            f"/open-apis/drive/v1/permissions/{req.doc_id}/members",
+            app_id=req.corp_id,
+            params={"type": "docx"},
+            json={
+                "member_type": req.member_type,
+                "member_id": req.member_id,
+                "perm": req.role,  # view / edit / full_access
+            },
+        )
+
+    async def move(self, req: DocumentMoveRequest) -> DocumentInfo:
+        await self._request(
+            "POST",
+            f"/open-apis/drive/v1/files/{req.doc_id}/move",
+            app_id=req.corp_id,
+            json={"folder_token": req.target_dir_path, "type": "docx"},
+        )
+        return DocumentInfo(doc_id=req.doc_id, title="", url="", dir_path=req.target_dir_path)
+
+    async def export_single(self, *, corp_id: str, doc_id: str, format: str = "pdf") -> DocumentExportResult:
+        data = await self._request(
+            "POST",
+            "/open-apis/drive/v1/export_tasks",
+            app_id=corp_id,
+            json={"file_extension": format, "token": doc_id, "type": "docx"},
+        )
+        ticket = data.get("ticket") or data.get("export_task", {}).get("ticket", "")
+        return DocumentExportResult(
+            doc_id=doc_id,
+            format=format,
+            download_url=f"https://open.feishu.cn/open-apis/drive/v1/export_tasks/{ticket}/download",
+            size_bytes=0,
+        )
+
+    async def export_batch(
+        self, *, corp_id: str, doc_ids: list[str], format: str = "pdf"
+    ) -> list[DocumentExportResult]:
+        return [await self.export_single(corp_id=corp_id, doc_id=d, format=format) for d in doc_ids]

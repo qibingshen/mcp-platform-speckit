@@ -1,0 +1,21 @@
+# 内部话术（员工 / 内部群可用）
+# 占位符 {var} 在运行时替换
+channel: internal
+greetings:
+  welcome: "您好，我是 MCP 助手。回复 /帮助 查看支持指令。"
+prompts:
+  ask_title: "请提供文档标题："
+  ask_dir_path: "请提供目标目录（默认：{default_dir}）："
+  ask_template: "请选择模板：tpl_daily / tpl_project / tpl_stats"
+  ask_confirm: "确认执行 [{intent}]？请回复 是 / 否（{timeout}秒内有效）"
+results:
+  doc_created: "✅ 文档已创建：{title}\n链接：{url}\n路径：{dir_path}"
+  doc_create_failed: "❌ 文档创建失败：{error_message}（错误码：{error_code}）"
+  report_async: "📨 报告生成已转异步任务，task_id={task_id}，完成后将通知您。"
+  report_done: "✅ 报告生成完成：{title}\n链接：{url}"
+  report_failed: "❌ 报告生成失败：{error_message}"
+  cmd_unrecognized: "未识别指令，请回复 /帮助 查看支持指令。"
+  permission_denied: "⛔ 操作被拒绝：需要 {required_role} 权限。"
+  session_timeout: "对话已超时（{timeout}秒无响应），本次会话已重置。"
+  session_max_turns: "对话轮次已达上限（{max_turns}），本次会话已重置。"
+  service_restart: "服务已重启，请重新发送指令。"

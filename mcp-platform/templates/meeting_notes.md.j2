@@ -1,0 +1,21 @@
+# {{ title }}
+
+- 时间：{{ data.time | safe_value }}
+- 参会人员：{{ data.attendees | safe_value }}
+
+## 议题
+{% for topic in data.get("topics", []) %}
+- {{ topic | safe_value }}
+{% else %}
+- {{ "" | safe_value }}
+{% endfor %}
+
+## 结论
+{{ data.conclusion | safe_value }}
+
+## 行动项
+{% for a in data.get("actions", []) %}
+- {{ a | safe_value }}
+{% else %}
+- {{ "" | safe_value }}
+{% endfor %}

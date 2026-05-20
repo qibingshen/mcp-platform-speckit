@@ -1,0 +1,287 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Document Tools — MCP Tool Definitions",
+  "description": "钉钉 + 飞书双平台文档操作 MCP Tool Schema 定义",
+  "version": "1.0.0",
+  "tools": [
+    {
+      "name": "doc_create",
+      "description": "在指定知识库空间和目录下创建新文档（支持钉钉 / 飞书双平台）。文档创建后自动写入审计日志。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": ["dingtalk", "feishu"],
+            "description": "目标平台，必填。缺失返回 HTTP 400。"
+          },
+          "corp_id": {
+            "type": "string",
+            "description": "企业 ID（钉钉: corpId，飞书: feishu_app_id）。多企业配置时必填，单企业时可省略（自动使用唯一配置）。"
+          },
+          "space_id": {
+            "type": "string",
+            "description": "知识库空间 ID。不填时使用企业配置中的 default_space_id。"
+          },
+          "dir_path": {
+            "type": "string",
+            "description": "目标目录路径（相对于 archive_dir_path），如 '/reports/daily/'。"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "文档标题。"
+          },
+          "doc_type": {
+            "type": "string",
+            "enum": ["doc", "sheet"],
+            "default": "doc",
+            "description": "文档类型：普通文档(doc)或表格(sheet)。"
+          },
+          "template_id": {
+            "type": "string",
+            "description": "可选。使用指定模板创建文档。模板 ID 来自平台模板库。"
+          }
+        },
+        "required": ["platform", "title"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "doc_id": { "type": "string", "description": "创建成功后的文档 ID（平台分配，不可变）。" },
+          "space_id": { "type": "string" },
+          "dir_path": { "type": "string" },
+          "title": { "type": "string" },
+          "platform": { "type": "string" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "trace_id": { "type": "string" }
+        },
+        "required": ["doc_id", "title", "platform", "trace_id"]
+      }
+    },
+    {
+      "name": "doc_edit_paragraph",
+      "description": "编辑文档中指定段落的文本内容。支持追加、替换两种编辑模式。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "platform": { "type": "string", "enum": ["dingtalk", "feishu"] },
+          "corp_id": { "type": "string" },
+          "doc_id": { "type": "string", "description": "目标文档 ID。" },
+          "paragraph_index": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "段落索引（0 为第一段）。-1 表示追加到文档末尾。"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 50000,
+            "description": "段落内容（纯文本）。"
+          },
+          "edit_mode": {
+            "type": "string",
+            "enum": ["replace", "append"],
+            "default": "replace",
+            "description": "编辑模式：替换(replace)或追加(append)。"
+          }
+        },
+        "required": ["platform", "doc_id", "paragraph_index", "content"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "doc_id": { "type": "string" },
+          "updated_paragraph_index": { "type": "integer" },
+          "trace_id": { "type": "string" }
+        },
+        "required": ["doc_id", "trace_id"]
+      }
+    },
+    {
+      "name": "doc_insert_table",
+      "description": "在文档指定位置插入表格，支持设置表头和初始行数据。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "platform": { "type": "string", "enum": ["dingtalk", "feishu"] },
+          "corp_id": { "type": "string" },
+          "doc_id": { "type": "string" },
+          "position": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "插入位置（段落索引）。-1 表示追加到末尾。"
+          },
+          "headers": {
+            "type": "array",
+            "items": { "type": "string" },
+            "minItems": 1,
+            "maxItems": 50,
+            "description": "表头列名数组。"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "maxItems": 1000,
+            "description": "初始数据行（每行为字符串数组，长度需与 headers 一致）。"
+          }
+        },
+        "required": ["platform", "doc_id", "position", "headers"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "doc_id": { "type": "string" },
+          "table_id": { "type": "string", "description": "平台分配的表格块 ID。" },
+          "trace_id": { "type": "string" }
+        },
+        "required": ["doc_id", "trace_id"]
+      }
+    },
+    {
+      "name": "doc_set_permission",
+      "description": "设置文档的访问权限，支持为指定成员分配读写/只读权限。调用方需拥有 admin 或 operator 权限。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "platform": { "type": "string", "enum": ["dingtalk", "feishu"] },
+          "corp_id": { "type": "string" },
+          "doc_id": { "type": "string" },
+          "target_members": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "member_id": { "type": "string", "description": "用户 ID 或部门 ID。" },
+                "member_type": { "type": "string", "enum": ["user", "department", "everyone"] }
+              },
+              "required": ["member_id", "member_type"]
+            },
+            "minItems": 1
+          },
+          "permission_level": {
+            "type": "string",
+            "enum": ["read", "write", "none"],
+            "description": "权限级别：只读(read)、读写(write)、移除权限(none)。"
+          }
+        },
+        "required": ["platform", "doc_id", "target_members", "permission_level"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "doc_id": { "type": "string" },
+          "updated_members_count": { "type": "integer" },
+          "trace_id": { "type": "string" }
+        },
+        "required": ["doc_id", "trace_id"]
+      }
+    },
+    {
+      "name": "doc_move",
+      "description": "将文档移动到同知识库内的指定目录。需 admin 或 operator 权限。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "platform": { "type": "string", "enum": ["dingtalk", "feishu"] },
+          "corp_id": { "type": "string" },
+          "doc_id": { "type": "string" },
+          "target_dir_path": {
+            "type": "string",
+            "description": "目标目录路径（相对于 archive_dir_path）。"
+          },
+          "space_id": {
+            "type": "string",
+            "description": "目标知识库空间 ID。不填时保持在当前空间。"
+          }
+        },
+        "required": ["platform", "doc_id", "target_dir_path"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "doc_id": { "type": "string" },
+          "new_dir_path": { "type": "string" },
+          "trace_id": { "type": "string" }
+        },
+        "required": ["doc_id", "trace_id"]
+      }
+    },
+    {
+      "name": "doc_export",
+      "description": "将文档导出为指定格式文件（PDF / DOCX / XLSX）。文件大小超过 export_size_limit_mb 时自动转异步任务。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "platform": { "type": "string", "enum": ["dingtalk", "feishu"] },
+          "corp_id": { "type": "string" },
+          "doc_id": { "type": "string" },
+          "format": {
+            "type": "string",
+            "enum": ["pdf", "docx", "xlsx"],
+            "description": "导出格式。"
+          },
+          "save_to_path": {
+            "type": "string",
+            "description": "可选。本地保存路径（相对于 archive_dir_path）。不填则返回下载链接。"
+          }
+        },
+        "required": ["platform", "doc_id", "format"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "doc_id": { "type": "string" },
+          "task_id": { "type": "string", "description": "异步任务 ID（大文件时返回，可用 report_task_status 查询进度）。" },
+          "download_url": { "type": "string", "description": "同步完成时返回文件下载链接（有效期 1 小时）。" },
+          "saved_path": { "type": "string", "description": "保存至本地时返回文件路径。" },
+          "trace_id": { "type": "string" }
+        },
+        "required": ["doc_id", "trace_id"]
+      }
+    },
+    {
+      "name": "doc_export_batch",
+      "description": "批量导出多个文档（对应机器人指令 /批量导出）。超过 export_size_limit_mb 的文档统一转异步。需 admin 或 operator 权限。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "platform": { "type": "string", "enum": ["dingtalk", "feishu"] },
+          "corp_id": { "type": "string" },
+          "doc_ids": {
+            "type": "array",
+            "items": { "type": "string" },
+            "minItems": 1,
+            "maxItems": 50,
+            "description": "文档 ID 列表（最多 50 篇）。"
+          },
+          "format": { "type": "string", "enum": ["pdf", "docx", "xlsx"] },
+          "save_to_dir": {
+            "type": "string",
+            "description": "批量导出文件保存目录路径（相对于 archive_dir_path）。"
+          }
+        },
+        "required": ["platform", "doc_ids", "format"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "task_id": { "type": "string", "description": "批量导出任务 ID。" },
+          "total": { "type": "integer" },
+          "trace_id": { "type": "string" }
+        },
+        "required": ["task_id", "total", "trace_id"]
+      }
+    }
+  ]
+}

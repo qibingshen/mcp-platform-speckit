@@ -1,0 +1,50 @@
+# =============================================================================
+# MCP 平台主配置示例（多企业 / 双平台）
+# 真实部署：将本文件复制为 config.yaml，密钥字段填占位符 ${ENV_NAME}，由环境变量注入。
+# =============================================================================
+
+dingtalk:
+  - app_type: internal             # internal | isv
+    corp_id: ding_xxxxxxxx
+    app_key: ${DINGTALK_APP_KEY}
+    app_secret: ${DINGTALK_APP_SECRET}
+    agent_id: ${DINGTALK_AGENT_ID}
+    default_space_id: ${DINGTALK_DEFAULT_SPACE_ID}
+    archive_dir_path: /mcp-archive
+    robot_webhook_token: ${DINGTALK_ROBOT_WEBHOOK_TOKEN}
+    # ISV 模式需补充：
+    # suite_key: ${DINGTALK_SUITE_KEY}
+    # suite_secret: ${DINGTALK_SUITE_SECRET}
+
+feishu:
+  - feishu_app_type: internal
+    feishu_app_id: cli_xxxxxxxx
+    feishu_app_secret: ${FEISHU_APP_SECRET}
+    feishu_verification_token: ${FEISHU_VERIFICATION_TOKEN}
+    feishu_encrypt_key: ${FEISHU_ENCRYPT_KEY}
+    feishu_default_space_id: ${FEISHU_DEFAULT_SPACE_ID}
+    feishu_archive_dir_path: /mcp-archive
+    feishu_bot_app_id: ${FEISHU_BOT_APP_ID}
+    # ISV 模式需补充：
+    # feishu_suite_key: ${FEISHU_SUITE_KEY}
+    # feishu_suite_secret: ${FEISHU_SUITE_SECRET}
+
+global_settings:
+  log_level: INFO
+  audit_log_retention_days: 180
+  conversation_retention_days: 90
+  report_async_timeout_sec: 60
+  pagination_row_limit: 200
+  null_placeholder: "—"
+  api_retry_max: 3
+  api_retry_base_delay_ms: 200
+  export_size_limit_mb: 20
+  max_conversation_turns: 10
+  confirming_timeout_sec: 180
+  sse_max_connections: 50
+  graceful_shutdown_timeout_sec: 30
+  data_cleanup_enabled: true
+  data_cleanup_cron: "0 3 * * *"   # 每日凌晨 3:00
+  llm_fallback_enabled: false
+  llm_api_url: ""
+  admin_user_ids: []

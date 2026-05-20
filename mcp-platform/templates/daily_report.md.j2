@@ -1,0 +1,21 @@
+# {{ title }}
+
+- 日期：{{ data.date | safe_value }}
+- 概况：{{ data.summary | safe_value }}
+
+## 今日完成
+{% for item in data.get("items", []) %}
+- {{ item | safe_value }}
+{% else %}
+- {{ "" | safe_value }}
+{% endfor %}
+
+## 明日计划
+{% for item in data.get("tomorrow", []) %}
+- {{ item | safe_value }}
+{% else %}
+- {{ "" | safe_value }}
+{% endfor %}
+
+## 风险与障碍
+{{ data.risks | safe_value }}

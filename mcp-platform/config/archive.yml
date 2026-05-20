@@ -1,0 +1,11 @@
+# 文档统一归档路径配置（宪法原则 VI）
+# 此文件由 load_archive_config() 合并至运行时 AppConfig
+dingtalk_archive_dir: /mcp-archive/dingtalk
+feishu_archive_dir: /mcp-archive/feishu
+
+# 子目录约定
+subdirs:
+  daily_report: /reports/daily          # 日报归档
+  project_report: /reports/project      # 项目报告
+  stats_report: /reports/stats          # 数据统计报告
+  ad_hoc: /docs/ad-hoc                  # 临时手工文档

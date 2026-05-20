@@ -1,0 +1,31 @@
+template_id: tpl_stats
+display_name: "数据统计报告模板"
+title_pattern: "统计报告_{stats_type}_{YYYYMMDD}"
+pagination:
+  enabled: true
+  rows_per_page: 200              # 由 global_settings.pagination_row_limit 覆盖
+sections:
+  - id: meta
+    type: paragraph
+    text: |
+      生成时间：{generated_at}
+      数据截止：{data_cutoff}
+      数据来源：{data_source_label}
+      触发方：{triggered_by}
+  - id: kpi
+    type: heading
+    level: 2
+    text: "关键指标"
+  - id: kpi_table
+    type: table
+    field: kpi_rows
+    columns: ["指标", "本期", "环比", "同比"]
+  - id: detail
+    type: heading
+    level: 2
+    text: "明细数据"
+  - id: detail_table
+    type: table
+    field: detail_rows            # 超 rows_per_page 时自动分页
+    paginated: true
+    columns_field: detail_columns # 动态列名来自数据源

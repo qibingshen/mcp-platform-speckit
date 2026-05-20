@@ -1,0 +1,62 @@
+# 双平台共享指令注册表（钉钉 + 飞书）
+# 文件变更触发热加载（FR-C002）
+version: 1
+commands:
+  - name: 新建文档
+    pattern: "/新建文档"
+    match: prefix                     # exact | prefix
+    permission: operator              # admin | operator | reader
+    description: "在指定目录创建新文档"
+    params:
+      - { key: title, prompt: "请提供文档标题" }
+      - { key: dir_path, prompt: "请提供归档目录路径", optional: true }
+
+  - name: 生成日报
+    pattern: "/生成日报"
+    match: exact
+    permission: operator
+    description: "基于内置 tpl_daily 模板生成日报"
+    template_id: tpl_daily
+
+  - name: 生成周报
+    pattern: "/生成周报"
+    match: exact
+    permission: operator
+    description: "基于内置 tpl_project 模板生成周报"
+    template_id: tpl_project
+
+  - name: 生成报告
+    pattern: "/生成报告"
+    match: prefix
+    permission: operator
+    description: "按指定模板生成数据统计报告"
+    template_id: tpl_stats
+    params:
+      - { key: template_id, prompt: "请选择模板（tpl_daily / tpl_project / tpl_stats）" }
+
+  - name: 批量导出
+    pattern: "/批量导出"
+    match: prefix
+    permission: operator
+    description: "批量导出文档为 PDF/Word"
+    params:
+      - { key: doc_ids, prompt: "请提供文档 ID 列表（逗号分隔）" }
+      - { key: format, prompt: "导出格式：pdf 或 word" }
+
+  - name: 设置权限
+    pattern: "/设置权限"
+    match: prefix
+    permission: admin                 # 仅管理员
+    description: "为指定文档设置访问权限"
+
+  - name: 状态
+    pattern: "/状态"
+    match: exact
+    permission: reader
+    description: "查询当前会话/任务状态"
+
+  - name: 帮助
+    pattern: "/帮助"
+    match: exact
+    permission: reader
+    description: "查看支持的指令列表"

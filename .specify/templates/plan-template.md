@@ -31,7 +31,15 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+依据《钉钉MCP中控服务 Constitution v1.0.0》逐项核查：
+
+- [ ] **原则 I — MCP 协议标准化**：新增 Tool 是否包含 `name` / `description` / `inputSchema`？入参出参是否通过 JSON Schema 校验？
+- [ ] **原则 II — 钉钉官方 SDK 优先**：是否仅使用钉钉官方 SDK？依赖版本是否在清单中锁定？
+- [ ] **原则 III — 能力边界清晰分层**：新功能归属哪个能力域（`doc_*` / `report_*` / `robot_*`）？是否存在跨域直接调用？
+- [ ] **原则 IV — 可观测性与操作留痕**：所有有副作用操作是否有结构化审计日志？trace_id 是否贯穿全链路？
+- [ ] **原则 V — 配置驱动多租户隔离**：是否存在硬编码的 AppKey/AppSecret？多企业上下文是否严格隔离？
+- [ ] **原则 VI — 文档统一归档规范**：生成文档是否归档至配置指定路径？是否携带完整元数据？
+- [ ] **原则 VII — 机器人话术分层管控**：是否正确区分内部/外部话术？外部渠道是否有信息泄露风险？
 
 ## Project Structure
 

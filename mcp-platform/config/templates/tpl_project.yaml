@@ -1,0 +1,40 @@
+template_id: tpl_project
+display_name: "项目周报模板"
+title_pattern: "项目周报_{project_name}_{YYYYMMDD}"
+sections:
+  - id: meta
+    type: paragraph
+    text: |
+      生成时间：{generated_at}
+      数据截止：{data_cutoff}
+      数据来源：{data_source_label}
+      触发方：{triggered_by}
+  - id: project_info
+    type: heading
+    level: 2
+    text: "项目概况"
+  - id: project_info_body
+    type: paragraph
+    field: project_overview
+  - id: progress
+    type: heading
+    level: 2
+    text: "本周进展"
+  - id: progress_table
+    type: table
+    field: progress_rows          # 行数据
+    columns: ["任务", "负责人", "状态", "完成度"]
+  - id: next_week
+    type: heading
+    level: 2
+    text: "下周计划"
+  - id: next_week_list
+    type: list
+    field: next_week_items
+  - id: blockers
+    type: heading
+    level: 2
+    text: "阻塞与求助"
+  - id: blockers_body
+    type: paragraph
+    field: blockers_text
