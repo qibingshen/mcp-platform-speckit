@@ -55,6 +55,14 @@ mcp-platform robot send --platform dingtalk --corp-id corpDemo --group-id group-
 mcp-platform diagnostics connectivity --output json
 ```
 
+飞书业务命令如果配置文件中只有一个 `feishu_app_id`，可以省略 `--corp-id`，CLI 会自动使用该 `feishu_app_id` 作为统一业务参数中的 `corp_id`：
+
+```powershell
+mcp-platform document create --platform feishu --title 飞书示例文档 --config config/config.yaml
+```
+
+如果配置了多个飞书应用，请显式传入 `--corp-id`，避免写入错误租户。
+
 ## 输出约定
 
 `json` 模式输出统一对象：`ok`、`command`、`operation_type`、`trace_id`、`data` 或 `error`、`warnings`、`next_steps`、`exit_code`。`quiet` 模式在成功时不输出正文，失败时仍输出结构化错误，便于 CI 判断。

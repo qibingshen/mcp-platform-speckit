@@ -108,6 +108,14 @@ mcp-platform document edit `
 mcp-platform document export --platform dingtalk --corp-id demo-corp --doc-id doc-123 --format pdf
 ```
 
+飞书单应用配置时可省略 `--corp-id`，CLI 会读取配置中的 `feishu_app_id`：
+
+```powershell
+mcp-platform document create --platform feishu --title "飞书 CLI 示例文档" --config config\config.yaml
+```
+
+如果同一配置文件中存在多个飞书应用，请显式传入 `--corp-id`。
+
 ## 5. 报告生成命令
 
 ```powershell

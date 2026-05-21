@@ -72,6 +72,8 @@ mcp-platform docs enable --config config/config.yaml
 mcp-platform document create --platform dingtalk --corp-id corpDemo --title 示例文档
 ```
 
+飞书业务命令在单应用配置下可以省略 `--corp-id`；CLI 会自动读取配置中的 `feishu_app_id` 并补到 MCP 调用参数中。多个飞书应用并存时需要显式传 `--corp-id`。
+
 完整 CLI 使用说明见 [docs/cli.md](docs/cli.md)。部署、安全和运维说明分别见 [docs/deployment.md](docs/deployment.md)、[docs/security.md](docs/security.md) 和 [docs/operations.md](docs/operations.md)。
 
 Docker 启动：

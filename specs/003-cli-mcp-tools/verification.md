@@ -11,7 +11,7 @@
 
 结果：
 
-- `pytest tests`：133 passed。
+- `pytest tests`：139 passed。
 - `ruff check src tests`：All checks passed。
 
 ## 覆盖范围

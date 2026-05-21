@@ -36,7 +36,16 @@ class AdapterRegistry:
 
     def _build_dingtalk(self) -> AdapterBundle:
         gs = self.config.global_settings
-        doc = DingTalkDocumentAdapter(self.tokens, retry_max=gs.api_retry_max, retry_base_ms=gs.api_retry_base_delay_ms)
+        dingtalk_config = self.config.dingtalk[0] if self.config.dingtalk else None
+        default_workspace_id = dingtalk_config.default_space_id if dingtalk_config else None
+        doc = DingTalkDocumentAdapter(
+            self.tokens,
+            retry_max=gs.api_retry_max,
+            retry_base_ms=gs.api_retry_base_delay_ms,
+            default_workspace_id=default_workspace_id or "default",
+            default_operator_id=dingtalk_config.default_operator_id if dingtalk_config else None,
+            default_operator_union_id=dingtalk_config.default_operator_union_id if dingtalk_config else None,
+        )
         return AdapterBundle(
             document=doc,
             export=doc,

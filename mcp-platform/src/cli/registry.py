@@ -100,7 +100,11 @@ COMMANDS: tuple[CLICommandDefinition, ...] = (
     cmd("config", "credential-status", "查看平台凭证配置状态", "diagnostic"),
     cmd(
         "document", "create", "创建云文档", "business",
-        PLATFORM_ARGS + (arg("title", "--title", required=True), arg("dir_path", "--dir-path")),
+        PLATFORM_ARGS + (
+            arg("title", "--title", required=True),
+            arg("dir_path", "--dir-path"),
+            arg("operator_id", "--operator-id"),
+        ),
         requires_auth=True, risk_level="write", mcp_tool_name="document.create",
     ),
     cmd(

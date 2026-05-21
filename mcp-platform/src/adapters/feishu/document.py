@@ -77,23 +77,48 @@ class FeishuDocumentAdapter(DocumentPort, DocumentExportPort):
         )
 
     async def edit(self, req: DocumentEditRequest) -> DocumentInfo:
+        children: list[dict[str, Any]] = []
+        for edit in req.edits:
+            if "block_type" in edit:
+                children.append(edit)
+                continue
+            text = edit.get("text") or edit.get("content")
+            if text:
+                children.append(
+                    {
+                        "block_type": 2,
+                        "text": {
+                            "elements": [
+                                {"text_run": {"content": str(text), "text_element_style": {}}}
+                            ],
+                            "style": {},
+                        },
+                    }
+                )
+        if not children:
+            children = req.edits
         await self._request(
-            "PATCH",
-            f"/open-apis/docx/v1/documents/{req.doc_id}/blocks/batch_update",
+            "POST",
+            f"/open-apis/docx/v1/documents/{req.doc_id}/blocks/{req.doc_id}/children",
             app_id=req.corp_id,
-            json={"requests": req.edits},
+            params={"document_revision_id": -1},
+            json={"index": -1, "children": children},
         )
         return DocumentInfo(doc_id=req.doc_id, title="", url="", dir_path="")
 
     async def insert_table(self, req: DocumentInsertTableRequest) -> DocumentInfo:
+        column_count = len(req.columns or []) or max((len(row) for row in req.rows), default=1)
+        row_count = len(req.rows) + (1 if req.columns else 0)
         await self._request(
             "POST",
-            f"/open-apis/docx/v1/documents/{req.doc_id}/blocks/{req.insert_at or 'root'}/children",
+            f"/open-apis/docx/v1/documents/{req.doc_id}/blocks/{req.insert_at or req.doc_id}/children",
             app_id=req.corp_id,
+            params={"document_revision_id": -1},
             json={
+                "index": -1,
                 "children": [{
                     "block_type": 31,  # table
-                    "table": {"property": {"row_size": len(req.rows), "column_size": len(req.columns or [])}},
+                    "table": {"property": {"row_size": max(row_count, 1), "column_size": max(column_count, 1)}},
                 }],
             },
         )

@@ -14,6 +14,7 @@ from contextlib import suppress
 from typing import Any
 
 from fastapi import APIRouter, Request, Response
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from src.container import get_container
@@ -378,7 +379,7 @@ async def call_tool(request: Request) -> Response:
     if not name:
         raise MissingRequiredFieldError("缺少 name 字段", payload={"field": "name"})
     result = await _dispatch(name, args)
-    body = json.dumps({"name": name, "result": result}, ensure_ascii=False)
+    body = json.dumps(jsonable_encoder({"name": name, "result": result}), ensure_ascii=False)
     return Response(content=body, media_type="application/json", headers=_mcp_headers())
 
 

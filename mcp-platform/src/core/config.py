@@ -23,6 +23,10 @@ class DingTalkConfig(BaseModel):
     app_secret: SecretStr
     agent_id: str | None = None
     default_space_id: str | None = None
+    default_workspace_id: str | None = None
+    default_root_node_id: str | None = None
+    default_operator_id: str | None = None
+    default_operator_union_id: str | None = None
     archive_dir_path: str = "/mcp-archive"
     robot_webhook_token: SecretStr | None = None
     # ISV 模式额外字段

@@ -24,7 +24,13 @@ _MAP: dict[str, type[MCPError]] = {
 
 def map_dingtalk_error(code: Any, message: str = "", *, payload: dict | None = None) -> MCPError:
     code_str = str(code or "")
-    cls = _MAP.get(code_str, PlatformAPIError)
+    code_lower = code_str.lower()
+    cls = next((mapped for known, mapped in _MAP.items() if code_lower == known.lower()), None)
+    if cls is None:
+        cls = next(
+            (mapped for prefix, mapped in _MAP.items() if code_lower.startswith(f"{prefix.lower()}.") ),
+            PlatformAPIError,
+        )
     err = cls(message or f"DingTalk API 错误：{code_str}", payload=payload or {})
     if "platform_error_code" not in err.payload:
         err.payload["platform_error_code"] = code_str
