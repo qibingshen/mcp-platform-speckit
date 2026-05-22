@@ -6,8 +6,8 @@ from typing import Any
 
 from src.core.errors import MCPError
 from src.core.logging import get_logger
-from src.models.report_task import TaskType
-from src.ports import (
+from src.domain.models.report_task import TaskType
+from src.domain.ports import (
     DocumentCreateRequest,
     DocumentEditRequest,
     DocumentInfo,
@@ -15,7 +15,7 @@ from src.ports import (
     DocumentMoveRequest,
     DocumentPermissionRequest,
 )
-from src.ports.models import DocumentExportResult
+from src.domain.ports.models import DocumentExportResult
 from src.services.registry import AdapterRegistry
 from src.storage.audit_repository import AuditRepository
 from src.storage.task_repository import TaskRepository

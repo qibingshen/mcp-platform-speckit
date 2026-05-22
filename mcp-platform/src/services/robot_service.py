@@ -13,8 +13,8 @@ from datetime import UTC, datetime
 
 from src.core.config import GlobalSettings
 from src.core.logging import get_logger
-from src.models.conversation import MessageDirection
-from src.ports.models import PlatformUserRole, RobotMessageInbound, RobotMessageOutbound
+from src.domain.models.conversation import MessageDirection
+from src.domain.ports.models import PlatformUserRole, RobotMessageInbound, RobotMessageOutbound
 from src.services.command_parser import parse_command
 from src.services.registry import AdapterRegistry
 from src.services.report_service import ReportService
@@ -27,11 +27,11 @@ logger = get_logger("service.robot")
 
 _HELP_TEXT = (
     "🤖 MCP 助手命令清单：\n"
-    "• /help、帮助 — 查看命令\n"
-    "• /ping — 健康检测\n"
-    "• /日报 [标题] — 生成日报（异步）\n"
-    "• /周报 [标题] — 生成周报\n"
-    "• /status <task_id> — 查询报告任务状态"
+    "- /help、帮助 查看命令\n"
+    "- /ping 健康探测\n"
+    "- /日报 [标题] 生成日报（异步）\n"
+    "- /周报 [标题] 生成周报\n"
+    "- /status <task_id> 查询报告任务状态"
 )
 
 
@@ -71,7 +71,7 @@ class RobotService:
             logger.exception("robot_dispatch_error")
             reply = f"⚠️ 处理失败：{exc}"
 
-        # 外部群（B2B）默认仅允许"可对外措辞"——这里通过 speech_channel 标记；附加换行声明
+        # 外部群默认仅允许对外可见话术。
         speech_channel = "external" if msg.is_external_group else "internal"
         if speech_channel == "external":
             reply = self._sanitize_external(reply)
@@ -130,7 +130,7 @@ class RobotService:
         if cmd == "help":
             return _HELP_TEXT
         if cmd == "ping":
-            return f"✅ pong @ {datetime.now(UTC).isoformat()}"
+            return f"🏓 pong @ {datetime.now(UTC).isoformat()}"
         if cmd in ("report.daily", "report.weekly", "report.meeting"):
             template_id = {
                 "report.daily": "daily_report.md.j2",
@@ -151,7 +151,7 @@ class RobotService:
             task_id = parsed.args.get("task_id", "")
             task = await TaskRepository.get(task_id)
             if task is None:
-                return f"❓ 未找到任务 {task_id}"
+                return f"未找到任务 {task_id}"
             line = f"📋 任务 {task_id}\n状态：{task.status}"
             if task.status == "completed":
                 line += f"\n文档：{task.output_doc_url}"

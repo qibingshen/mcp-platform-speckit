@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass
 from math import ceil
 from typing import Any
 
-from src.schemas.test import TestTaskCreateRequest
+from src.domain.schemas.test import TestTaskCreateRequest
 from src.services.test_engines.http_executor import HTTPExecutor
 
 

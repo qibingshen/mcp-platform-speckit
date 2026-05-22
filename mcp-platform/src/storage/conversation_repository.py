@@ -6,7 +6,7 @@ from typing import Any
 
 from sqlalchemy import delete, select, update
 
-from src.models.conversation import ConversationSession, FSMState, MessageDirection, RobotMessage
+from src.domain.models.conversation import ConversationSession, FSMState, MessageDirection, RobotMessage
 from src.storage.database import session_scope
 
 

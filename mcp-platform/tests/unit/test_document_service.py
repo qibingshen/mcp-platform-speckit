@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from src.core.errors import PermissionDeniedError, ResourceNotFoundError
-from src.ports import DocumentCreateRequest, DocumentInfo
+from src.domain.ports import DocumentCreateRequest, DocumentInfo
 from src.services.document_service import DocumentService
 
 

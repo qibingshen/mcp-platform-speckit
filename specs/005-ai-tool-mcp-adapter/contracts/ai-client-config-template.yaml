@@ -1,0 +1,122 @@
+# 通用 AI 客户端接入配置模板
+# 敏感值使用 ${ENV_NAME} 注入，禁止写入明文密钥。
+
+ai_gateway:
+  enabled: true
+  default_policy_id: unknown_minimal
+  default_protocol_version: "1.0.0"
+  minimum_protocol_version: "1.0.0"
+  session_idle_timeout_seconds: 3600
+  max_concurrent_connections: 100
+  max_connections_per_client_type: 30
+  max_connections_per_client: 10
+
+client_profiles:
+  - client_id: generic_mcp_ide
+    display_name: 通用 MCP IDE 客户端
+    enabled: true
+    client_type: ide_assistant
+    tool_family: generic_mcp
+    vendor: generic
+    connection_modes: [http, sse, ide]
+    protocol_versions: ["1.0.0"]
+    adapter_rule_id: mcp_standard_json
+    default_policy_id: ide_standard
+
+  - client_id: unknown_default
+    display_name: 未知 AI 客户端默认档案
+    enabled: true
+    client_type: unknown
+    tool_family: unknown
+    vendor: unknown
+    connection_modes: [http]
+    protocol_versions: ["1.0.0"]
+    adapter_rule_id: mcp_standard_json
+    default_policy_id: unknown_minimal
+
+adapter_rules:
+  - rule_id: mcp_standard_json
+    rule_name: 标准 MCP JSON 规则
+    enabled: true
+    match_conditions:
+      headers:
+        X-MCP-Version: "*"
+      body_fields:
+        - name
+        - arguments
+    handshake_mode: mcp_initialize
+    auth_extractors:
+      bearer_token: header:Authorization
+      client_id: header:X-AI-Client-ID
+      client_type: header:X-AI-Client-Type
+    request_decoders:
+      content_type: application/json
+      charset: utf-8
+      arguments_path: $.arguments
+    parameter_mappings:
+      passthrough: true
+      aliases: {}
+    response_wrappers:
+      default:
+        result_path: $.result
+        include_trace_id: true
+        include_client_summary: true
+    error_mappings:
+      permission_denied: permission_denied
+      rate_limited: rate_limited
+      invalid_arguments: invalid_arguments
+    version_policy_id: mcp_v1_compat
+
+access_policies:
+  - policy_id: ide_standard
+    policy_name: IDE 标准接入策略
+    enabled: true
+    applies_to_client_types: [ide_assistant]
+    applies_to_client_ids: []
+    allowlist: []
+    denylist: []
+    allowed_capability_groups: [document, report, test, delivery]
+    denied_capabilities: [robot.broadcast]
+    side_effect_policy: require_explicit_permission
+    rate_limits:
+      default:
+        window_seconds: 60
+        max_calls: 120
+      high_risk_capabilities:
+        window_seconds: 60
+        max_calls: 20
+
+  - policy_id: unknown_minimal
+    policy_name: 未知客户端最小权限策略
+    enabled: true
+    applies_to_client_types: [unknown]
+    applies_to_client_ids: []
+    allowlist: []
+    denylist: []
+    allowed_capability_groups: []
+    denied_capabilities: ["*"]
+    side_effect_policy: deny
+    rate_limits:
+      default:
+        window_seconds: 60
+        max_calls: 10
+
+version_policies:
+  - version_policy_id: mcp_v1_compat
+    supported_versions: ["1.0.0"]
+    deprecated_versions: []
+    default_response_version: "1.0.0"
+    unknown_field_policy: ignore
+    unsupported_version_action: reject_with_error
+
+audit:
+  enabled: true
+  classify_by_client_type: true
+  record_request_summary: true
+  record_response_summary: true
+  redact_fields:
+    - Authorization
+    - token
+    - access_token
+    - app_secret
+    - api_key

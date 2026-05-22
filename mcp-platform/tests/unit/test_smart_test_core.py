@@ -7,7 +7,7 @@ import pytest
 import respx
 from httpx import Response
 
-from src.schemas.test import TestTaskCreateRequest
+from src.domain.schemas.test import TestTaskCreateRequest
 from src.services.llm_service import LLMService
 from src.services.test_engines.composite_analyzer import CompositeTestAnalyzer
 from src.services.test_engines.performance_engine import calculate_metrics
@@ -224,20 +224,20 @@ class _FakeDocumentService:
         self.tables = []
 
     async def create(self, request):
-        from src.ports import DocumentInfo
+        from src.domain.ports import DocumentInfo
 
         self.created = request
         return DocumentInfo(doc_id="doc-1", title=request.title, url="mock://doc/doc-1", dir_path=request.dir_path)
 
     async def edit(self, request):
         self.edits.append(request)
-        from src.ports import DocumentInfo
+        from src.domain.ports import DocumentInfo
 
         return DocumentInfo(doc_id=request.doc_id, title="", url="mock://doc/doc-1", dir_path="/")
 
     async def insert_table(self, request):
         self.tables.append(request)
-        from src.ports import DocumentInfo
+        from src.domain.ports import DocumentInfo
 
         return DocumentInfo(doc_id=request.doc_id, title="", url="mock://doc/doc-1", dir_path="/")
 
@@ -259,7 +259,7 @@ async def test_report_delivery_uses_structured_document_tables() -> None:
 
     result = await report_service.deliver(
         report,
-        request=__import__("src.schemas.test", fromlist=["ReportDeliveryRequest"]).ReportDeliveryRequest(
+        request=__import__("src.domain.schemas.test", fromlist=["ReportDeliveryRequest"]).ReportDeliveryRequest(
             delivery_type="online_document",
             platform="feishu",
             corp_id="app-1",
@@ -292,7 +292,7 @@ async def test_dingtalk_report_delivery_writes_full_markdown_once() -> None:
 
     result = await report_service.deliver(
         report,
-        request=__import__("src.schemas.test", fromlist=["ReportDeliveryRequest"]).ReportDeliveryRequest(
+        request=__import__("src.domain.schemas.test", fromlist=["ReportDeliveryRequest"]).ReportDeliveryRequest(
             delivery_type="online_document",
             platform="dingtalk",
             corp_id="corp-1",

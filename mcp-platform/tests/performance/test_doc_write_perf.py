@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from src.container import set_container
 from src.core.config import AppConfig, DingTalkConfig
 from src.core.errors import install_error_handlers
-from src.ports import DocumentInfo
+from src.domain.ports import DocumentInfo
 from src.router.mcp_router import router
 
 

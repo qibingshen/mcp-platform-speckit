@@ -5,11 +5,13 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from src.ports import DocumentCreateRequest, DocumentEditRequest, DocumentInsertTableRequest
-from src.schemas.test import ReportDeliveryRequest
+from src.domain.ports import DocumentCreateRequest, DocumentEditRequest, DocumentInsertTableRequest
+from src.domain.schemas.test import ReportDeliveryRequest
 
 
 class TestReportService:
+    __test__ = False
+
     def __init__(self, *, robot_service: Any = None, document_service: Any = None) -> None:
         self.robot_service = robot_service
         self.document_service = document_service

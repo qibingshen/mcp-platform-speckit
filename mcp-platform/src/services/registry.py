@@ -1,6 +1,6 @@
-"""Adapter Factory：根据平台 + 配置返回对应 Port 实例。
+"""Adapter Factory：根据平台和配置返回对应 Port 实例。
 
-实现"用户优先级 #2 统一接口规范"：业务层只调用 Port，不感知平台差异。
+业务层只调用 Port，不感知平台差异。
 """
 from __future__ import annotations
 
@@ -13,9 +13,9 @@ from src.adapters.mock import MockDocumentAdapter, MockReportAdapter, MockRobotA
 from src.core.auth import TokenCache
 from src.core.config import AppConfig
 from src.core.errors import InvalidPlatformError, PlatformDisabledError
-from src.ports.document_port import DocumentExportPort, DocumentPort
-from src.ports.report_port import ReportPort
-from src.ports.robot_port import RobotPort
+from src.domain.ports.document_port import DocumentExportPort, DocumentPort
+from src.domain.ports.report_port import ReportPort
+from src.domain.ports.robot_port import RobotPort
 
 Platform = Literal["dingtalk", "feishu", "mock"]
 

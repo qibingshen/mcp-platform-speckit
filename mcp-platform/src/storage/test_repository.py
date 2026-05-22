@@ -8,7 +8,7 @@ from uuid import uuid4
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from src.models.test_task import (
+from src.domain.models.test_task import (
     AIAnalysisLog,
     ParsedEndpoint,
     PerformanceMetrics,

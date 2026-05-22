@@ -9,7 +9,7 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from src.models import audit_log, conversation, report_task  # noqa: F401  确保模型注册
+from src.domain.models import audit_log, conversation, report_task  # noqa: F401  确保模型注册
 
 # 导入 ORM Base（注册所有模型）
 from src.storage.database import Base

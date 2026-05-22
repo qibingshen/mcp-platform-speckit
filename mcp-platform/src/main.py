@@ -32,17 +32,18 @@ from src.adapters.dingtalk import register_dingtalk_token_fetcher
 from src.adapters.feishu import register_feishu_token_fetcher
 from src.container import AppContainer, set_container
 from src.core.auth import TokenCache
-from src.core.config import load_config
+from src.core.config import load_ai_gateway_config, load_config
 from src.core.errors import install_error_handlers
 from src.core.logging import configure_logging, get_logger
 from src.data_sources import register_builtin_data_sources
 from src.docs.app import create_docs_app
 from src.router.health_router import router as health_router
 from src.router.internal_router import router as internal_router
-from src.router.mcp_router import broadcast_sse
+from src.router.mcp_router import TOOLS, broadcast_sse
 from src.router.mcp_router import router as mcp_router
 from src.router.test_router import router as test_router
 from src.router.webhook_router import router as webhook_router
+from src.services.ai_gateway.gateway import AIGateway
 from src.services.document_service import DocumentService
 from src.services.llm_service import LLMService
 from src.services.registry import AdapterRegistry
@@ -146,6 +147,7 @@ async def lifespan(app: FastAPI):
         reports=report_service,
         robots=robot_service,
         tests=test_service,
+        ai_gateway=AIGateway(TOOLS, load_ai_gateway_config()),
     )
     set_container(container)
 

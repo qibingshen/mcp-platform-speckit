@@ -10,6 +10,8 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
 
+from src.domain.schemas.ai_gateway import AIGatewayConfig
+
 
 # -------------------------- 钉钉配置 --------------------------
 class DingTalkConfig(BaseModel):
@@ -79,7 +81,7 @@ class GlobalSettings(BaseModel):
     conversation_retention_days: int = Field(default=90, ge=1)
     report_async_timeout_sec: int = Field(default=60, ge=1)
     pagination_row_limit: int = Field(default=200, ge=1)
-    null_placeholder: str = "—"
+    null_placeholder: str = "-"
     api_retry_max: int = Field(default=3, ge=0)
     api_retry_base_delay_ms: int = Field(default=200, ge=0)
     export_size_limit_mb: int = Field(default=20, ge=1)
@@ -137,7 +139,7 @@ class GlobalSettings(BaseModel):
 
 # -------------------------- 顶层聚合 --------------------------
 class ArchiveConfig(BaseModel):
-    """归档路径统一配置（archive.yml）。"""
+    """归档输出统一配置（archive.yml）。"""
 
     model_config = ConfigDict(extra="allow")
     dingtalk_archive_dir: str = "/mcp-archive/dingtalk"
@@ -154,6 +156,7 @@ class AppConfig(BaseModel):
     feishu: list[FeishuConfig] = Field(default_factory=list)
     global_settings: GlobalSettings = Field(default_factory=GlobalSettings)
     archive: ArchiveConfig = Field(default_factory=ArchiveConfig)
+    ai_clients: AIGatewayConfig = Field(default_factory=AIGatewayConfig)
 
     @model_validator(mode="after")
     def _check_duplicate_corp_ids(self) -> AppConfig:
@@ -227,6 +230,13 @@ def load_archive_config(archive_path: str | Path | None = None) -> ArchiveConfig
     archive_path = Path(archive_path or os.getenv("MCP_ARCHIVE_CONFIG_PATH", "config/archive.yml"))
     data = _interpolate_env(_load_yaml(archive_path))
     return ArchiveConfig.model_validate(data)
+
+
+def load_ai_gateway_config(ai_config_path: str | Path | None = None) -> AIGatewayConfig:
+    """加载通用 AI 客户端接入配置。"""
+    ai_config_path = Path(ai_config_path or os.getenv("AI_GATEWAY_CONFIG_PATH", "config/ai-clients.example.yaml"))
+    data = _interpolate_env(_load_yaml(ai_config_path))
+    return AIGatewayConfig.model_validate(data)
 
 
 def load_config(

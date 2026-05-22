@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Query
 
 from src.container import get_container
-from src.schemas.test import ReportDeliveryRequest, TestControlRequest, TestTaskCreateRequest
+from src.domain.schemas.test import ReportDeliveryRequest, TestControlRequest, TestTaskCreateRequest
 
 router = APIRouter(prefix="/api/v1/tests", tags=["smart-tests"])
 

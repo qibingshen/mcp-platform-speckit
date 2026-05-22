@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import uuid
 
-from src.ports.models import PlatformUserRole, RobotMessageInbound, RobotMessageOutbound
-from src.ports.robot_port import InboundCallback, RobotPort
+from src.domain.ports.models import PlatformUserRole, RobotMessageInbound, RobotMessageOutbound
+from src.domain.ports.robot_port import InboundCallback, RobotPort
 
 
 class MockRobotAdapter(RobotPort):

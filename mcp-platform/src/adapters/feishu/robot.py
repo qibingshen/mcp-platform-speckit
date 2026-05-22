@@ -8,8 +8,8 @@ import httpx
 from src.core.auth import TokenCache, with_retry
 from src.core.errors import PlatformAPIError
 from src.core.logging import get_logger
-from src.ports.models import PlatformUserRole, RobotMessageInbound, RobotMessageOutbound
-from src.ports.robot_port import InboundCallback, RobotPort
+from src.domain.ports.models import PlatformUserRole, RobotMessageInbound, RobotMessageOutbound
+from src.domain.ports.robot_port import InboundCallback, RobotPort
 
 logger = get_logger("adapter.feishu.robot")
 
@@ -90,7 +90,6 @@ class FeishuRobotAdapter(RobotPort):
 
     async def get_user_role(self, *, corp_id: str, group_id: str, user_id: str) -> PlatformUserRole:
         return PlatformUserRole.READER  # v1 简化
-
     async def start(self) -> None:
         return None
 

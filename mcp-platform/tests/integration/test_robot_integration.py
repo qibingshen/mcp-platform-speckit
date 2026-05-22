@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from src.core.config import GlobalSettings
-from src.ports.models import PlatformUserRole, RobotMessageInbound
+from src.domain.ports.models import PlatformUserRole, RobotMessageInbound
 from src.services.robot_service import RobotService
 
 

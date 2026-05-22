@@ -16,7 +16,7 @@ from typing import Any
 
 from src.core.errors import MCPError
 from src.core.logging import get_logger
-from src.models.report_task import TaskStatus
+from src.domain.models.report_task import TaskStatus
 from src.services.registry import AdapterRegistry
 from src.services.template_engine import TemplateRenderer, load_data_source
 from src.storage.audit_repository import AuditRepository
@@ -63,7 +63,7 @@ class ReportService:
         triggered_by: str = "mcp:unknown",
         trace_id: str | None = None,
     ) -> str:
-        # 验证 platform 与配置可用
+        # 验证 platform 与配置可用。
         self.registry.get(platform)
         task = await TaskRepository.create(
             platform=platform, corp_id=corp_id, template_id=template_id,
@@ -71,7 +71,7 @@ class ReportService:
             target_dir_path=target_dir_path, report_title=report_title,
             triggered_by=triggered_by, trace_id=trace_id,
         )
-        # 异步执行（带超时保护）
+        # 异步执行（带超时保护）。
         asyncio.create_task(self._run(task.task_id))
         return task.task_id
 

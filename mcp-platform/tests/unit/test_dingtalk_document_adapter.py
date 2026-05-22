@@ -10,7 +10,7 @@ from src.adapters.dingtalk.document import DingTalkDocumentAdapter
 from src.adapters.dingtalk.errors import map_dingtalk_error
 from src.core.auth import TokenCache
 from src.core.errors import PermissionDeniedError, PlatformAPIError
-from src.ports import (
+from src.domain.ports import (
     DocumentCreateRequest,
     DocumentEditRequest,
     DocumentInsertTableRequest,

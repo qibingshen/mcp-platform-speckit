@@ -23,6 +23,7 @@ class AppContainer:
     reports: ReportService
     robots: RobotService
     tests: TestService
+    ai_gateway: Any | None = None
     sse_subscribers: list[Any] = field(default_factory=list)
 
 

@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy import text
 
 from src.core.tracing import get_trace_id
-from src.models.audit_log import AuditLog
+from src.domain.models.audit_log import AuditLog
 from src.storage.database import session_scope
 
 

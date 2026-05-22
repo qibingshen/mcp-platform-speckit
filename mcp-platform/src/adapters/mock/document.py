@@ -4,7 +4,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from src.ports import (
+from src.domain.ports import (
     DocumentCreateRequest,
     DocumentEditRequest,
     DocumentInfo,
@@ -12,8 +12,8 @@ from src.ports import (
     DocumentMoveRequest,
     DocumentPermissionRequest,
 )
-from src.ports.document_port import DocumentExportPort, DocumentPort
-from src.ports.models import DocumentExportResult
+from src.domain.ports.document_port import DocumentExportPort, DocumentPort
+from src.domain.ports.models import DocumentExportResult
 
 
 class MockDocumentAdapter(DocumentPort, DocumentExportPort):

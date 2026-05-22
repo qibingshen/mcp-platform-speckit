@@ -2,6 +2,8 @@
 
 面向企业内部自动化场景的双平台 MCP 服务。服务以统一抽象屏蔽钉钉、飞书差异，上层 MCP 调用无需感知具体平台 SDK，当前核心能力覆盖文档基础操作、标准化报告生成、机器人基础收发。
 
+新增通用 AI 工具适配网关后，服务可作为标准 MCP 服务端被 IDE 助手、本地 CLI Agent、桌面 AI 客户端、网页端 Agent 和自动化工程 Agent 接入。协议差异、字段别名、权限管控、限流、来源审计和统计均在 `services/ai_gateway/` 层处理，原文档、报告、机器人、自动化测试业务服务保持不变。
+
 ## 架构
 
 代码遵循六边形分层：
@@ -98,10 +100,14 @@ docker compose up --build
 | `FEISHU_APP_ID` | 飞书 App ID |
 | `FEISHU_APP_SECRET` | 飞书 App Secret，禁止提交 Git |
 | `FEISHU_VERIFICATION_TOKEN` | 飞书事件订阅校验 Token |
+| `AI_GATEWAY_CONFIG_PATH` | 通用 AI 客户端适配配置文件路径，默认 `config/ai-clients.example.yaml` |
+| `AI_CLIENT_AUTH_TOKEN` | 本地 CLI/自动化 Agent 示例 Token，生产请接入正式密钥管理 |
 
 `config/config.yaml.example` 展示了全部配置项，包括 SSE 连接上限、优雅停机超时、数据清理 cron、管理员白名单等。
 
 完整 MCP 接口文档见 [docs/mcp-api.md](docs/mcp-api.md)。运行时 Swagger/OpenAPI 文档由 MCP Tool 注册表和代码元数据生成，避免维护第二套业务接口副本。
+
+AI 客户端接入示例见 [docs/ai-client-connection-examples.md](docs/ai-client-connection-examples.md)，新增同类 AI 工具的配置化接入流程见 [docs/ai-client-onboarding.md](docs/ai-client-onboarding.md)。
 
 ## MCP Tool
 

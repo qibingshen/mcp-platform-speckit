@@ -9,7 +9,7 @@ import httpx
 
 from src.core.auth import TokenCache, with_retry
 from src.core.logging import get_logger
-from src.ports import (
+from src.domain.ports import (
     DocumentCreateRequest,
     DocumentEditRequest,
     DocumentInfo,
@@ -17,8 +17,8 @@ from src.ports import (
     DocumentMoveRequest,
     DocumentPermissionRequest,
 )
-from src.ports.document_port import DocumentExportPort, DocumentPort
-from src.ports.models import DocumentExportResult
+from src.domain.ports.document_port import DocumentExportPort, DocumentPort
+from src.domain.ports.models import DocumentExportResult
 
 from .errors import map_feishu_error
 

@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 from src.adapters.feishu.document import FeishuDocumentAdapter
-from src.ports import DocumentCreateRequest, DocumentInsertTableRequest
-from src.ports.models import DocumentInfo
-from src.ports.report_port import ReportPort
+from src.domain.ports import DocumentCreateRequest, DocumentInsertTableRequest
+from src.domain.ports.models import DocumentInfo
+from src.domain.ports.report_port import ReportPort
 
 
 class FeishuReportAdapter(ReportPort):

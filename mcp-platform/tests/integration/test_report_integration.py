@@ -9,9 +9,9 @@ from types import SimpleNamespace
 import pytest
 
 from src.data_sources import register_builtin_data_sources
-from src.models import audit_log, conversation, report_task  # noqa: F401
-from src.models.report_task import TaskStatus
-from src.ports.models import DocumentInfo
+from src.domain.models import audit_log, conversation, report_task  # noqa: F401
+from src.domain.models.report_task import TaskStatus
+from src.domain.ports.models import DocumentInfo
 from src.services.report_service import ReportService
 from src.services.template_engine import TemplateRenderer
 from src.storage.database import create_all, dispose, init_engine

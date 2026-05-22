@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 from src.adapters.mock.document import MockDocumentAdapter
-from src.ports.models import DocumentCreateRequest, DocumentEditRequest
+from src.domain.ports.models import DocumentCreateRequest, DocumentEditRequest
 
 
 @pytest.mark.asyncio

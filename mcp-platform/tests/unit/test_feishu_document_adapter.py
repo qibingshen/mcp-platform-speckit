@@ -8,7 +8,7 @@ from httpx import Response
 
 from src.adapters.feishu.document import FeishuDocumentAdapter
 from src.core.auth import TokenCache
-from src.ports import DocumentEditRequest, DocumentInsertTableRequest
+from src.domain.ports import DocumentEditRequest, DocumentInsertTableRequest
 
 
 class StaticTokenFetcher:

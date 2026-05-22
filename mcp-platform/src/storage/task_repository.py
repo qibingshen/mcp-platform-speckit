@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select, update
 
-from src.models.report_task import ReportTask, TaskStatus, TaskType
+from src.domain.models.report_task import ReportTask, TaskStatus, TaskType
 from src.storage.database import session_scope
 
 

@@ -10,7 +10,7 @@ import httpx
 from src.core.auth import TokenCache, with_retry
 from src.core.errors import PlatformAPIError
 from src.core.logging import get_logger
-from src.ports import (
+from src.domain.ports import (
     DocumentCreateRequest,
     DocumentEditRequest,
     DocumentInfo,
@@ -18,8 +18,8 @@ from src.ports import (
     DocumentMoveRequest,
     DocumentPermissionRequest,
 )
-from src.ports.document_port import DocumentExportPort, DocumentPort
-from src.ports.models import DocumentExportResult
+from src.domain.ports.document_port import DocumentExportPort, DocumentPort
+from src.domain.ports.models import DocumentExportResult
 
 from .errors import map_dingtalk_error
 
@@ -162,12 +162,12 @@ class DingTalkDocumentAdapter(DocumentPort, DocumentExportPort):
         upload_url = str((header_info.get("resourceUrls") or [""])[0])
         upload_headers = {str(key): str(value) for key, value in (header_info.get("headers") or {}).items()}
         if not upload_url or not body.get("uploadKey"):
-            raise PlatformAPIError("钉钉文件上传信息缺少 uploadUrl 或 uploadKey。", payload={"platform": "dingtalk"})
+            raise PlatformAPIError("钉钉文件上传信息缺少 uploadUrl 或 uploadKey", payload={"platform": "dingtalk"})
         async with httpx.AsyncClient(timeout=60.0) as client:
             resp = await client.put(upload_url, headers=upload_headers, content=content_bytes)
         if resp.status_code >= 400:
             raise PlatformAPIError(
-                "钉钉文件内容上传失败。",
+                "钉钉文件内容上传失败",
                 payload={"platform": "dingtalk", "status": resp.status_code, "response": resp.text[:500]},
             )
         committed = await self._request(
@@ -185,10 +185,14 @@ class DingTalkDocumentAdapter(DocumentPort, DocumentExportPort):
             },
         )
         node = committed.get("result") or committed.get("dentry") or committed
+        dentry_uuid = str(node.get("dentryUuid") or node.get("uuid") or node.get("docId") or body.get("uploadKey"))
+        url = str(node.get("url") or node.get("webUrl") or "")
+        if not url and dentry_uuid:
+            url = f"https://alidocs.dingtalk.com/i/nodes/{dentry_uuid}?utm_scene=team_space"
         return DocumentInfo(
-            doc_id=str(node.get("dentryUuid") or node.get("uuid") or node.get("docId") or body.get("uploadKey")),
+            doc_id=dentry_uuid,
             title=str(node.get("name") or file_name),
-            url=str(node.get("url") or node.get("webUrl") or ""),
+            url=url,
             dir_path="/",
             created_at=datetime.now(UTC),
         )

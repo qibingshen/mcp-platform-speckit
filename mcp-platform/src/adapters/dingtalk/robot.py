@@ -1,7 +1,7 @@
 """钉钉机器人适配器。
 
 v1：
-- 出站：robot/oapi/robot/send（企业内机器人 webhook）/ 群机器人 webhook。
+- 出站：robot/oapi/robot/send（企业内机器人 webhook）+ 群机器人 webhook。
 - 入站：webhook 由 FastAPI Router 接管，调用 register_inbound_handler。
 - 角色：通过 OpenAPI user/get_role 查询（受限场景退化为 reader）。
 - 长连接（dingtalk_stream）可选启用，v1 主路径走 webhook。
@@ -15,8 +15,8 @@ import httpx
 from src.core.auth import TokenCache, with_retry
 from src.core.errors import PlatformAPIError
 from src.core.logging import get_logger
-from src.ports.models import PlatformUserRole, RobotMessageInbound, RobotMessageOutbound
-from src.ports.robot_port import InboundCallback, RobotPort
+from src.domain.ports.models import PlatformUserRole, RobotMessageInbound, RobotMessageOutbound
+from src.domain.ports.robot_port import InboundCallback, RobotPort
 
 logger = get_logger("adapter.dingtalk.robot")
 

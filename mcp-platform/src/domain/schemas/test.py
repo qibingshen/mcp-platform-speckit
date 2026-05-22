@@ -41,6 +41,8 @@ class DocumentArchiveConfig(BaseModel):
 
 
 class TestTaskCreateRequest(BaseModel):
+    __test__ = False
+
     model_config = ConfigDict(extra="forbid")
 
     test_types: list[TestType] = Field(min_length=1)

@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from src.models.test_task import TestTaskStatus
-from src.schemas.test import ReportDeliveryRequest, TestControlRequest, TestTaskCreateRequest
+from src.domain.models.test_task import TestTaskStatus
+from src.domain.schemas.test import ReportDeliveryRequest, TestControlRequest, TestTaskCreateRequest
 from src.services.llm_service import LLMService
 from src.services.test_engines.api_engine import ApiTestEngine
 from src.services.test_engines.composite_analyzer import CompositeTestAnalyzer
@@ -18,6 +18,8 @@ from src.storage.test_repository import TestRepository, new_id
 
 
 class TestService:
+    __test__ = False
+
     def __init__(
         self,
         repository: TestRepository | None,

@@ -63,7 +63,7 @@ async def get_db() -> AsyncIterator[AsyncSession]:
 
 async def create_all() -> None:
     """开发模式下直接建表（生产请使用 Alembic）。"""
-    import src.models  # noqa: F401
+    import src.domain.models  # noqa: F401
 
     engine = get_engine()
     async with engine.begin() as conn:
