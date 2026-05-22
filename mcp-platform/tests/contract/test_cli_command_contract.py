@@ -6,7 +6,7 @@ from src.cli.registry import COMMANDS
 def test_cli_command_registry_has_stable_groups() -> None:
     groups = {command.group for command in COMMANDS}
 
-    assert groups == {"service", "config", "document", "report", "robot", "docs", "diagnostics"}
+    assert groups == {"service", "config", "document", "report", "robot", "docs", "test", "diagnostics"}
 
 
 def test_business_commands_have_mcp_tool_name() -> None:

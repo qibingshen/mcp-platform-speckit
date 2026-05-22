@@ -6,6 +6,7 @@
 - GET  /mcp/events     — SSE 事件流（Token 状态、报告进度、机器人消息）
 - 响应统一携带 X-MCP-Version 头
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -29,6 +30,7 @@ from src.ports import (
     DocumentPermissionRequest,
 )
 from src.router.platform_router import validate_platform_argument
+from src.schemas.test import ReportDeliveryRequest, TestControlRequest, TestTaskCreateRequest
 from src.storage.conversation_repository import ConversationRepository
 
 logger = get_logger("router.mcp")
@@ -224,6 +226,74 @@ TOOLS: list[dict[str, Any]] = [
             },
         },
     },
+    {
+        "name": "test.run",
+        "description": "创建并执行智能测试任务（Swagger 接口、性能、页面自动化）",
+        "input_schema": {
+            "type": "object",
+            "required": ["test_types"],
+            "properties": {
+                "test_types": {"type": "array", "items": {"type": "string", "enum": ["swagger", "performance", "ui"]}},
+                "target_url": {"type": "string"},
+                "swagger_file": {"type": "string"},
+                "environment": {"type": "string"},
+                "concurrency": {"type": "integer", "minimum": 1},
+                "timeout_seconds": {"type": "integer", "minimum": 1},
+                "retry_count": {"type": "integer", "minimum": 0},
+                "duration_seconds": {"type": "integer", "minimum": 1},
+                "request_total": {"type": "integer", "minimum": 1},
+                "max_rate_per_second": {"type": "integer", "minimum": 1},
+                "requirement": {"type": "string"},
+                "llm": {"type": "object"},
+                "push": {"type": "object"},
+                "document": {"type": "object"},
+                "report_mode": {"type": "string", "enum": ["brief", "full", "custom"]},
+                "risk_policy": {"type": "string", "enum": ["skip_dangerous", "confirm_required", "allow_explicit"]},
+            },
+        },
+    },
+    {
+        "name": "test.get_task",
+        "description": "查询智能测试任务状态和详情",
+        "input_schema": {"type": "object", "required": ["task_id"], "properties": {"task_id": {"type": "string"}}},
+    },
+    {
+        "name": "test.control",
+        "description": "暂停、终止或重测智能测试任务",
+        "input_schema": {
+            "type": "object",
+            "required": ["task_id", "action"],
+            "properties": {
+                "task_id": {"type": "string"},
+                "action": {"type": "string", "enum": ["pause", "terminate", "retry"]},
+                "reason": {"type": "string"},
+            },
+        },
+    },
+    {
+        "name": "test.list_reports",
+        "description": "查询智能测试历史报告",
+        "input_schema": {
+            "type": "object",
+            "required": [],
+            "properties": {"task_id": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 200}},
+        },
+    },
+    {
+        "name": "test.deliver_report",
+        "description": "将智能测试报告推送到钉钉/飞书或保存为云文档",
+        "input_schema": {
+            "type": "object",
+            "required": ["report_id", "delivery_type", "platform", "target"],
+            "properties": {
+                "report_id": {"type": "string"},
+                "delivery_type": {"type": "string", "enum": ["robot_group", "online_document", "export_file"]},
+                "platform": {"type": "string", "enum": ["dingtalk", "feishu"]},
+                "corp_id": {"type": "string"},
+                "target": {"type": "string"},
+            },
+        },
+    },
 ]
 
 
@@ -236,9 +306,7 @@ async def list_tools() -> Response:
 def _require(args: dict, *keys: str) -> None:
     missing = [k for k in keys if not args.get(k)]
     if missing:
-        raise MissingRequiredFieldError(
-            f"缺少必填参数：{', '.join(missing)}", payload={"field": missing[0]}
-        )
+        raise MissingRequiredFieldError(f"缺少必填参数：{', '.join(missing)}", payload={"field": missing[0]})
 
 
 async def _dispatch(name: str, args: dict[str, Any]) -> Any:
@@ -272,8 +340,10 @@ async def _dispatch(name: str, args: dict[str, Any]) -> Any:
         _require(args, "platform", "corp_id", "doc_id")
         validate_platform_argument(args)
         res = await c.documents.export(
-            platform=args["platform"], corp_id=args["corp_id"],
-            doc_id=args["doc_id"], format=args.get("format", "pdf"),
+            platform=args["platform"],
+            corp_id=args["corp_id"],
+            doc_id=args["doc_id"],
+            format=args.get("format", "pdf"),
         )
         return res.model_dump()
     if name == "document.export_task_status":
@@ -295,7 +365,8 @@ async def _dispatch(name: str, args: dict[str, Any]) -> Any:
         _require(args, "platform", "corp_id", "template_id", "report_title")
         validate_platform_argument(args)
         task_id = await c.reports.create_task(
-            platform=args["platform"], corp_id=args["corp_id"],
+            platform=args["platform"],
+            corp_id=args["corp_id"],
             template_id=args["template_id"],
             data_source_type=args.get("data_source_type", "manual"),
             data_source_config=args.get("data_source_config", {}),
@@ -311,13 +382,17 @@ async def _dispatch(name: str, args: dict[str, Any]) -> Any:
         if task is None:
             return {"task_id": args["task_id"], "status": "not_found"}
         return {
-            "task_id": task.task_id, "status": task.status,
-            "doc_id": task.output_doc_id, "doc_url": task.output_doc_url,
-            "error_code": task.error_code, "error_message": task.error_message,
+            "task_id": task.task_id,
+            "status": task.status,
+            "doc_id": task.output_doc_id,
+            "doc_url": task.output_doc_url,
+            "error_code": task.error_code,
+            "error_message": task.error_message,
         }
     if name == "robot.send":
         _require(args, "platform", "corp_id", "group_id", "content")
         from src.ports.models import RobotMessageOutbound
+
         validate_platform_argument(args)
         bundle = c.registry.get(args["platform"])
         msg_id = await bundle.robot.send_message(RobotMessageOutbound(**args))
@@ -325,6 +400,7 @@ async def _dispatch(name: str, args: dict[str, Any]) -> Any:
     if name == "robot.broadcast":
         _require(args, "platform", "corp_id", "group_ids", "content")
         from src.ports.models import RobotMessageOutbound
+
         validate_platform_argument(args)
         bundle = c.registry.get(args["platform"])
         message_ids = []
@@ -367,6 +443,24 @@ async def _dispatch(name: str, args: dict[str, Any]) -> Any:
                 for row in rows
             ]
         }
+    if name == "test.run":
+        request = TestTaskCreateRequest(**args)
+        return await c.tests.run(request, trigger_source="mcp")
+    if name == "test.get_task":
+        _require(args, "task_id")
+        task = await c.tests.get_task(args["task_id"])
+        return task or {"task_id": args["task_id"], "status": "not_found"}
+    if name == "test.control":
+        _require(args, "task_id", "action")
+        return await c.tests.control(
+            args["task_id"], TestControlRequest(action=args["action"], reason=args.get("reason"))
+        )
+    if name == "test.list_reports":
+        return {"items": await c.tests.list_reports(task_id=args.get("task_id"), limit=int(args.get("limit", 20)))}
+    if name == "test.deliver_report":
+        _require(args, "report_id", "delivery_type", "platform", "target")
+        request = ReportDeliveryRequest(**{key: value for key, value in args.items() if key != "report_id"})
+        return await c.tests.deliver_report(args["report_id"], request)
     raise MCPError(f"未知 Tool：{name}", error_code="tool_not_found", http_status=404)
 
 

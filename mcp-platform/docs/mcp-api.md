@@ -563,6 +563,141 @@ http://127.0.0.1:3000
 }
 ```
 
+## 智能测试中心类
+
+### test.run
+
+创建并执行智能测试任务，支持 Swagger 接口自动化、接口性能测试和页面自动化测试。
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|
+| `test_types` | array<string> | 是 | 无 | `swagger`、`performance`、`ui` 可组合 |
+| `target_url` | string | 否 | 空 | 被测服务 URL 或页面 URL |
+| `swagger_file` | string | 否 | 空 | 本地 Swagger/OpenAPI JSON/YAML 文件路径 |
+| `environment` | string | 否 | `test` | 环境标识；生产性能测试默认阻断 |
+| `concurrency` | integer | 否 | `1` | 并发数 |
+| `duration_seconds` | integer | 否 | 空 | 性能测试持续时长 |
+| `request_total` | integer | 否 | 空 | 性能测试请求总数 |
+| `max_rate_per_second` | integer | 否 | 空 | 最大请求速率，用于限流保护 |
+| `requirement` | string | 否 | 空 | 页面自动化需求描述 |
+| `llm` | object | 否 | 空 | 大模型配置，未配置时降级分析 |
+| `push` | object | 否 | `{}` | 报告推送配置 |
+| `document` | object | 否 | `{}` | 云文档归档配置 |
+| `report_mode` | string enum | 否 | `brief` | `brief`、`full`、`custom` |
+| `risk_policy` | string enum | 否 | `skip_dangerous` | `skip_dangerous`、`confirm_required`、`allow_explicit` |
+
+响应结构：
+
+```json
+{
+    "task_id": "test_xxx",
+    "status": "completed",
+    "progress": 100,
+    "summary": {
+        "total": 12,
+        "passed": 10,
+        "failed": 1,
+        "skipped": 1
+    },
+    "report_id": "rpt_xxx"
+}
+```
+
+请求示例：
+
+```json
+{
+    "name": "test.run",
+    "arguments": {
+        "test_types": ["swagger", "performance"],
+        "swagger_file": "openapi.yaml",
+        "duration_seconds": 30,
+        "max_rate_per_second": 20
+    }
+}
+```
+
+### test.get_task
+
+查询智能测试任务状态和详情。
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|
+| `task_id` | string | 是 | 无 | 智能测试任务 ID |
+
+响应结构：
+
+```json
+{
+    "task_id": "test_xxx",
+    "status": "completed",
+    "progress": 100
+}
+```
+
+### test.control
+
+暂停、终止或重测智能测试任务。
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|
+| `task_id` | string | 是 | 无 | 智能测试任务 ID |
+| `action` | string enum | 是 | 无 | `pause`、`terminate`、`retry` |
+| `reason` | string | 否 | 空 | 操作原因 |
+
+响应结构：
+
+```json
+{
+    "task_id": "test_xxx",
+    "status": "paused"
+}
+```
+
+### test.list_reports
+
+查询智能测试历史报告。
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|
+| `task_id` | string | 否 | 空 | 按任务过滤 |
+| `limit` | integer | 否 | `20` | 返回数量，1 到 200 |
+
+响应结构：
+
+```json
+{
+    "items": [
+        {
+            "report_id": "rpt_xxx",
+            "task_id": "test_xxx",
+            "report_title": "智能测试报告 test_xxx"
+        }
+    ]
+}
+```
+
+### test.deliver_report
+
+将智能测试报告推送到钉钉/飞书或保存为云文档。
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|
+| `report_id` | string | 是 | 无 | 报告 ID |
+| `delivery_type` | string enum | 是 | 无 | `robot_group`、`online_document`、`export_file` |
+| `platform` | string enum | 是 | 无 | `dingtalk` 或 `feishu` |
+| `corp_id` | string | 否 | 空 | 企业/应用标识 |
+| `target` | string | 是 | 无 | 群 ID、目录或导出目标 |
+
+响应结构：
+
+```json
+{
+    "delivery_id": "del_xxx",
+    "status": "delivered"
+}
+```
+
 ## 完整请求/响应示例
 
 成功示例：

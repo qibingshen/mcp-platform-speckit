@@ -1,4 +1,5 @@
 """依赖容器，避免全局变量，方便单测注入。"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -10,6 +11,7 @@ from src.services.document_service import DocumentService
 from src.services.registry import AdapterRegistry
 from src.services.report_service import ReportService
 from src.services.robot_service import RobotService
+from src.services.test_service import TestService
 
 
 @dataclass
@@ -20,6 +22,7 @@ class AppContainer:
     documents: DocumentService
     reports: ReportService
     robots: RobotService
+    tests: TestService
     sse_subscribers: list[Any] = field(default_factory=list)
 
 

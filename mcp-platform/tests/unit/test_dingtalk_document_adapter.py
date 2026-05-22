@@ -154,6 +154,61 @@ async def test_dingtalk_document_create_writes_initial_content_with_doc2_overwri
 
 @pytest.mark.asyncio
 @respx.mock
+async def test_dingtalk_document_create_uploads_markdown_when_root_dentry_configured() -> None:
+    token_cache = TokenCache()
+    token_cache.register("dingtalk", StaticTokenFetcher())
+    upload_info = respx.post(
+        "https://api.dingtalk.com/v2.0/storage/spaces/files/root-1/uploadInfos/query?unionId=union-default"
+    ).mock(
+        return_value=Response(
+            200,
+            json={
+                "uploadKey": "upload-1",
+                "headerSignatureInfo": {
+                    "resourceUrls": ["https://upload.example.com/report"],
+                    "headers": {"x-oss-token": "oss-token"},
+                },
+            },
+        )
+    )
+    upload_put = respx.put("https://upload.example.com/report").mock(return_value=Response(200, text=""))
+    commit = respx.post(
+        "https://api.dingtalk.com/v2.0/storage/spaces/files/root-1/commit?unionId=union-default"
+    ).mock(
+        return_value=Response(
+            200,
+            json={"dentryUuid": "file-1", "name": "测试报告.md", "url": "https://example.com/report.md"},
+        )
+    )
+    adapter = DingTalkDocumentAdapter(
+        token_cache,
+        default_parent_dentry_uuid="root-1",
+        default_operator_union_id="union-default",
+    )
+    content = "## 报告\n\n正文已写入。"
+
+    result = await adapter.create(
+        DocumentCreateRequest(
+            platform="dingtalk",
+            corp_id="corp-1",
+            title="测试报告",
+            initial_content=content,
+        )
+    )
+
+    assert result.doc_id == "file-1"
+    assert result.url == "https://example.com/report.md"
+    assert upload_info.called
+    assert upload_put.calls.last.request.content == content.encode()
+    assert json.loads(commit.calls.last.request.content) == {
+        "uploadKey": "upload-1",
+        "name": "测试报告.md",
+        "option": {"size": len(content.encode()), "conflictStrategy": "AUTO_RENAME", "convertToOnlineDoc": True},
+    }
+
+
+@pytest.mark.asyncio
+@respx.mock
 async def test_dingtalk_document_edit_overwrites_markdown_content_with_doc2_api() -> None:
     token_cache = TokenCache()
     token_cache.register("dingtalk", StaticTokenFetcher())

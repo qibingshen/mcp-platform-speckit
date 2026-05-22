@@ -90,8 +90,10 @@ class GlobalSettings(BaseModel):
     data_cleanup_enabled: bool = True
     data_cleanup_cron: str = "0 3 * * *"
     llm_fallback_enabled: bool = False
+    llm_provider: Literal["openai_compatible", "anthropic"] = "openai_compatible"
     llm_api_url: str = ""
     llm_api_key: SecretStr | None = None
+    llm_model: str = "default"
     admin_user_ids: list[str] = Field(default_factory=list)
     swagger_docs_enabled: bool = False
     swagger_docs_host: str = "127.0.0.1"
@@ -239,6 +241,7 @@ def load_config(
         main = _interpolate_env(_load_yaml(config_path))
         archive = load_archive_config(archive_path)
         main["archive"] = archive.model_dump()
+        _apply_env_overrides(main)
         cfg = AppConfig.model_validate(main)
     except Exception as exc:  # noqa: BLE001
         _print_startup_error(str(exc))
@@ -249,6 +252,31 @@ def load_config(
         sys.exit(2)
 
     return cfg
+
+
+def _env_bool(name: str) -> bool | None:
+    raw = os.environ.get(name)
+    if raw is None or raw == "":
+        return None
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _apply_env_overrides(main: dict[str, Any]) -> None:
+    settings = main.setdefault("global_settings", {})
+    if not isinstance(settings, dict):
+        return
+    bool_value = _env_bool("LLM_FALLBACK_ENABLED")
+    if bool_value is not None:
+        settings["llm_fallback_enabled"] = bool_value
+    for env_name, field_name in {
+        "LLM_PROVIDER": "llm_provider",
+        "LLM_API_URL": "llm_api_url",
+        "LLM_API_KEY": "llm_api_key",
+        "LLM_MODEL": "llm_model",
+    }.items():
+        value = os.environ.get(env_name)
+        if value not in {None, ""}:
+            settings[field_name] = value
 
 
 def _print_startup_error(message: str, missing_fields: list[str] | None = None) -> None:

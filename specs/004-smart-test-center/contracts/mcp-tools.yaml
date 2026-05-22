@@ -1,0 +1,217 @@
+# 智能测试中心 MCP Tool 契约
+# 说明：字段名遵循 MCP/JSON Schema 技术契约，描述文本使用中文。
+
+tools:
+  - name: test.run
+    description: 创建并启动智能测试任务，支持 Swagger 接口自动化测试、接口性能测试、页面自动化测试。
+    inputSchema:
+      type: object
+      required: [test_types]
+      properties:
+        test_types:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            enum: [swagger, performance, ui]
+          description: 测试类型集合，可单选或多选。
+        target_url:
+          type: string
+          format: uri
+          description: Swagger/OpenAPI 地址、接口地址或页面 URL；当 Swagger 使用本地文件输入时可为空。
+        swagger_file:
+          type: string
+          description: 本地 Swagger/OpenAPI JSON/YAML 文件路径，仅用于在线地址不可访问或用户显式选择本地文件输入的场景。
+        environment:
+          type: string
+          default: test
+          description: 测试环境标识。
+        enabled:
+          type: boolean
+          default: true
+          description: 是否启用该测试任务。
+        concurrency:
+          type: integer
+          minimum: 1
+          default: 1
+          description: 并发数。
+        timeout_seconds:
+          type: integer
+          minimum: 1
+          default: 30
+          description: 超时时间。
+        retry_count:
+          type: integer
+          minimum: 0
+          default: 0
+          description: 重试次数。
+        max_rate_per_second:
+          type: integer
+          minimum: 1
+          description: 性能测试限流阈值，避免对目标环境造成过大压力。
+        duration_seconds:
+          type: integer
+          minimum: 1
+          description: 性能测试持续时间。
+        request_total:
+          type: integer
+          minimum: 1
+          description: 性能测试请求总量。
+        requirement:
+          type: string
+          description: 页面自动化测试的简易测试需求。
+        llm:
+          type: object
+          description: 大模型配置摘要，不建议传入明文密钥；若传入必须按服务端安全策略处理。
+          properties:
+            api_url:
+              type: string
+            api_key_ref:
+              type: string
+            model:
+              type: string
+            prompt_template:
+              type: string
+        push:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+              default: false
+            platform:
+              type: string
+              enum: [dingtalk, feishu]
+            corp_id:
+              type: string
+            group_id:
+              type: string
+        document:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+              default: false
+            platform:
+              type: string
+              enum: [dingtalk, feishu]
+            corp_id:
+              type: string
+            dir_path:
+              type: string
+        report_mode:
+          type: string
+          enum: [brief, full, custom]
+          default: brief
+        risk_policy:
+          type: string
+          enum: [skip_dangerous, confirm_required, allow_explicit]
+          default: skip_dangerous
+    outputSchema:
+      type: object
+      required: [task_id, status]
+      properties:
+        task_id:
+          type: string
+        status:
+          type: string
+        trace_id:
+          type: string
+
+  - name: test.get_task
+    description: 查询智能测试任务状态与摘要。
+    inputSchema:
+      type: object
+      required: [task_id]
+      properties:
+        task_id:
+          type: string
+    outputSchema:
+      type: object
+      required: [task_id, status]
+      properties:
+        task_id:
+          type: string
+        status:
+          type: string
+        progress:
+          type: integer
+        summary:
+          type: object
+        error_message:
+          type: string
+
+  - name: test.control
+    description: 暂停、终止或重测智能测试任务。
+    inputSchema:
+      type: object
+      required: [task_id, action]
+      properties:
+        task_id:
+          type: string
+        action:
+          type: string
+          enum: [pause, terminate, retry]
+        reason:
+          type: string
+    outputSchema:
+      type: object
+      required: [task_id, status]
+      properties:
+        task_id:
+          type: string
+        status:
+          type: string
+        new_task_id:
+          type: string
+
+  - name: test.list_reports
+    description: 查询历史测试报告。
+    inputSchema:
+      type: object
+      properties:
+        test_types:
+          type: string
+          description: 测试类型筛选，支持单值或逗号分隔多值。
+        status:
+          type: string
+        target_url:
+          type: string
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+    outputSchema:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+
+  - name: test.deliver_report
+    description: 重新推送或归档已有测试报告。
+    inputSchema:
+      type: object
+      required: [report_id, delivery_type, platform]
+      properties:
+        report_id:
+          type: string
+        delivery_type:
+          type: string
+          enum: [robot_group, online_document, export_file]
+        platform:
+          type: string
+          enum: [dingtalk, feishu]
+        corp_id:
+          type: string
+        target:
+          type: string
+    outputSchema:
+      type: object
+      properties:
+        delivery_id:
+          type: string
+        status:
+          type: string

@@ -14,6 +14,7 @@
 关停顺序（graceful_shutdown_timeout_sec）：
 - 停 scheduler → 通知 robots stop → dispose engine
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -40,16 +41,21 @@ from src.router.health_router import router as health_router
 from src.router.internal_router import router as internal_router
 from src.router.mcp_router import broadcast_sse
 from src.router.mcp_router import router as mcp_router
+from src.router.test_router import router as test_router
 from src.router.webhook_router import router as webhook_router
 from src.services.document_service import DocumentService
+from src.services.llm_service import LLMService
 from src.services.registry import AdapterRegistry
 from src.services.report_service import ReportService
 from src.services.robot_service import RobotService
 from src.services.template_engine import TemplateRenderer
+from src.services.test_report_service import TestReportService
+from src.services.test_service import TestService
 from src.storage.audit_repository import AuditRepository
 from src.storage.conversation_repository import ConversationRepository
-from src.storage.database import create_all, dispose, init_engine
+from src.storage.database import create_all, dispose, get_sessionmaker, init_engine
 from src.storage.task_repository import TaskRepository
+from src.storage.test_repository import TestRepository
 
 logger = get_logger("main")
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -100,7 +106,8 @@ async def lifespan(app: FastAPI):
         null_placeholder=config.global_settings.null_placeholder,
     )
     report_service = ReportService(
-        registry, renderer,
+        registry,
+        renderer,
         async_timeout_sec=config.global_settings.report_async_timeout_sec,
     )
 
@@ -117,10 +124,28 @@ async def lifespan(app: FastAPI):
         bundle = registry.get(platform)
         bundle.robot.register_inbound_handler(robot_service.on_inbound)
 
+    document_service = DocumentService(registry)
+    test_report_service = TestReportService(robot_service=robot_service, document_service=document_service)
+    test_service = TestService(
+        repository=TestRepository(get_sessionmaker()),
+        llm_service=LLMService(
+            api_url=config.global_settings.llm_api_url,
+            api_key=config.global_settings.llm_api_key,
+            model=config.global_settings.llm_model,
+            provider=config.global_settings.llm_provider,
+            fallback_enabled=config.global_settings.llm_fallback_enabled,
+        ),
+        report_service=test_report_service,
+    )
+
     container = AppContainer(
-        config=config, token_cache=token_cache, registry=registry,
-        documents=DocumentService(registry),
-        reports=report_service, robots=robot_service,
+        config=config,
+        token_cache=token_cache,
+        registry=registry,
+        documents=document_service,
+        reports=report_service,
+        robots=robot_service,
+        tests=test_service,
     )
     set_container(container)
 
@@ -129,7 +154,8 @@ async def lifespan(app: FastAPI):
     scheduler.add_job(token_cache.refresh_all, "interval", minutes=100, id="token_refresh")
     if config.global_settings.data_cleanup_enabled:
         scheduler.add_job(
-            _cleanup_job, CronTrigger.from_crontab(config.global_settings.data_cleanup_cron),
+            _cleanup_job,
+            CronTrigger.from_crontab(config.global_settings.data_cleanup_cron),
             args=[config.global_settings.audit_log_retention_days, config.global_settings.conversation_retention_days],
             id="data_cleanup",
         )
@@ -239,6 +265,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(internal_router)
     app.include_router(mcp_router)
+    app.include_router(test_router)
     app.include_router(webhook_router)
     return app
 

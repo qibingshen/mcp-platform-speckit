@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlencode
 
 import httpx
 
@@ -37,6 +38,7 @@ class DingTalkDocumentAdapter(DocumentPort, DocumentExportPort):
         retry_max: int = 3,
         retry_base_ms: int = 200,
         default_workspace_id: str = "default",
+        default_parent_dentry_uuid: str | None = None,
         default_operator_id: str | None = None,
         default_operator_union_id: str | None = None,
     ) -> None:
@@ -44,6 +46,7 @@ class DingTalkDocumentAdapter(DocumentPort, DocumentExportPort):
         self._retry_max = retry_max
         self._retry_base_ms = retry_base_ms
         self._default_space_id = default_workspace_id or "default"
+        self._default_parent_dentry_uuid = default_parent_dentry_uuid
         self._default_operator_id = default_operator_id
         self._default_operator_union_id = default_operator_union_id
         self._doc_keys_by_dentry_uuid: dict[str, str] = {}
@@ -130,7 +133,73 @@ class DingTalkDocumentAdapter(DocumentPort, DocumentExportPort):
             json={"content": content, "dataType": "markdown"},
         )
 
+    async def _upload_markdown_file(self, *, corp_id: str, title: str, content: str) -> DocumentInfo:
+        operator_id = await self._configured_operator_id(corp_id=corp_id)
+        parent_dentry_uuid = self._default_parent_dentry_uuid
+        if not operator_id or not parent_dentry_uuid:
+            raise PlatformAPIError(
+                "钉钉 Markdown 报告上传需要配置 DINGTALK_DEFAULT_OPERATOR_UNION_ID 和 DINGTALK_DEFAULT_ROOT_NODE_ID。",
+                payload={"platform": "dingtalk"},
+            )
+        file_name = title if title.endswith(".md") else f"{title}.md"
+        content_bytes = content.encode("utf-8")
+        query = urlencode({"unionId": operator_id})
+        upload_info = await self._request(
+            "POST",
+            f"/v2.0/storage/spaces/files/{parent_dentry_uuid}/uploadInfos/query?{query}",
+            corp_id=corp_id,
+            json={
+                "protocol": "HEADER_SIGNATURE",
+                "option": {
+                    "storageDriver": "DINGTALK",
+                    "preCheckParam": {"size": len(content_bytes), "name": file_name},
+                    "preferIntranet": False,
+                },
+            },
+        )
+        body = upload_info.get("result") or upload_info
+        header_info = body.get("headerSignatureInfo") or {}
+        upload_url = str((header_info.get("resourceUrls") or [""])[0])
+        upload_headers = {str(key): str(value) for key, value in (header_info.get("headers") or {}).items()}
+        if not upload_url or not body.get("uploadKey"):
+            raise PlatformAPIError("钉钉文件上传信息缺少 uploadUrl 或 uploadKey。", payload={"platform": "dingtalk"})
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            resp = await client.put(upload_url, headers=upload_headers, content=content_bytes)
+        if resp.status_code >= 400:
+            raise PlatformAPIError(
+                "钉钉文件内容上传失败。",
+                payload={"platform": "dingtalk", "status": resp.status_code, "response": resp.text[:500]},
+            )
+        committed = await self._request(
+            "POST",
+            f"/v2.0/storage/spaces/files/{parent_dentry_uuid}/commit?{query}",
+            corp_id=corp_id,
+            json={
+                "uploadKey": body["uploadKey"],
+                "name": file_name,
+                "option": {
+                    "size": len(content_bytes),
+                    "conflictStrategy": "AUTO_RENAME",
+                    "convertToOnlineDoc": True,
+                },
+            },
+        )
+        node = committed.get("result") or committed.get("dentry") or committed
+        return DocumentInfo(
+            doc_id=str(node.get("dentryUuid") or node.get("uuid") or node.get("docId") or body.get("uploadKey")),
+            title=str(node.get("name") or file_name),
+            url=str(node.get("url") or node.get("webUrl") or ""),
+            dir_path="/",
+            created_at=datetime.now(UTC),
+        )
+
     async def create(self, req: DocumentCreateRequest) -> DocumentInfo:
+        if req.initial_content and self._default_parent_dentry_uuid:
+            return await self._upload_markdown_file(
+                corp_id=req.corp_id,
+                title=req.title,
+                content=req.initial_content,
+            )
         operator_id = await self._configured_operator_id(corp_id=req.corp_id, operator_id=req.operator_id)
         payload = {
             "dentryType": "file",

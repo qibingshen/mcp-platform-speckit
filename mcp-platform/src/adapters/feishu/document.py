@@ -1,6 +1,7 @@
 """飞书文档适配器（基于 docx / drive OpenAPI）。"""
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime
 from typing import Any
 
@@ -107,9 +108,10 @@ class FeishuDocumentAdapter(DocumentPort, DocumentExportPort):
         return DocumentInfo(doc_id=req.doc_id, title="", url="", dir_path="")
 
     async def insert_table(self, req: DocumentInsertTableRequest) -> DocumentInfo:
+        rows = [list(req.columns or []), *req.rows] if req.columns else req.rows
         column_count = len(req.columns or []) or max((len(row) for row in req.rows), default=1)
-        row_count = len(req.rows) + (1 if req.columns else 0)
-        await self._request(
+        row_count = len(rows)
+        data = await self._request(
             "POST",
             f"/open-apis/docx/v1/documents/{req.doc_id}/blocks/{req.insert_at or req.doc_id}/children",
             app_id=req.corp_id,
@@ -122,7 +124,40 @@ class FeishuDocumentAdapter(DocumentPort, DocumentExportPort):
                 }],
             },
         )
+        table = next(
+            (
+                item
+                for item in (data.get("children") or data.get("items") or [])
+                if item.get("block_type") == 31
+            ),
+            None,
+        )
+        cells = (table or {}).get("table", {}).get("cells") or []
+        for row_index, row in enumerate(rows):
+            for column_index in range(column_count):
+                cell_index = row_index * column_count + column_index
+                if cell_index >= len(cells):
+                    continue
+                value = row[column_index] if column_index < len(row) else ""
+                await self._request(
+                    "POST",
+                    f"/open-apis/docx/v1/documents/{req.doc_id}/blocks/{cells[cell_index]}/children",
+                    app_id=req.corp_id,
+                    params={"document_revision_id": -1},
+                    json={"index": -1, "children": [self._text_block(value, bold=row_index == 0)]},
+                )
+                await asyncio.sleep(0.1)
         return DocumentInfo(doc_id=req.doc_id, title="", url="", dir_path="")
+
+    def _text_block(self, content: Any, *, bold: bool = False) -> dict[str, Any]:
+        text = str(content if content is not None else "-").replace("\r", " ").replace("\n", " ")[:600]
+        return {
+            "block_type": 2,
+            "text": {
+                "elements": [{"text_run": {"content": text, "text_element_style": {"bold": bold}}}],
+                "style": {},
+            },
+        }
 
     async def set_permission(self, req: DocumentPermissionRequest) -> None:
         # 飞书 drive permissions

@@ -1,4 +1,5 @@
 """MCP API 文档与运行时 Tool 契约一致性测试。"""
+
 from __future__ import annotations
 
 import json
@@ -27,7 +28,7 @@ def _runtime_tools() -> dict[str, dict]:
 
 def _markdown_tool_headings() -> set[str]:
     text = DOC_PATH.read_text(encoding="utf-8")
-    return set(re.findall(r"^### ((?:document|report|robot)\.[a-z_]+)$", text, flags=re.MULTILINE))
+    return set(re.findall(r"^### ((?:document|report|robot|test)\.[a-z_]+)$", text, flags=re.MULTILINE))
 
 
 def test_runtime_markdown_and_swagger_tool_indexes_match() -> None:

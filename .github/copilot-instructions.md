@@ -1,8 +1,10 @@
-# copilot-speckit-dingtalk Development Guidelines
+﻿# copilot-speckit-dingtalk Development Guidelines
 
-Auto-generated from all feature plans. Last updated: 2026-05-20
+Auto-generated from all feature plans. Last updated: 2026-05-21
 
 ## Active Technologies
+- Python 3.11+ + FastAPI、Pydantic v2、SQLAlchemy async、Alembic、httpx、PyYAML、APScheduler、structlog、Jinja2、钉钉官方 SDK、飞书 `lark-oapi`；新增页面自动化建议使用 Python Playwright；大模型调用优先采用通用 OpenAI-compatible HTTP JSON 接口。 (004-smart-test-center)
+- 继续使用现有 SQLite/PostgreSQL + SQLAlchemy async + Alembic；新增测试任务、测试结果、AI 分析日志、报告、投递记录、定时计划等专用表。 (004-smart-test-center)
 
 - Python 3.11+ + FastAPI、Pydantic v2、SQLAlchemy async、Alembic、uvicorn、httpx、PyYAML、python-dotenv、structlog、APScheduler、DingTalk 官方 SDK、Feishu `lark-oapi`；CLI 优先采用 Python 标准库 `argparse`，避免新增运行时依赖 (003-cli-mcp-tools)
 - 继续使用现有 SQLite/PostgreSQL + SQLAlchemy async + Alembic；CLI 不新增业务持久化表，仅读写现有 YAML/.env 配置和调用既有服务接口 (003-cli-mcp-tools)
@@ -29,11 +31,10 @@ cd mcp-platform; ..\.venv\Scripts\python.exe -m pytest tests; ..\.venv\Scripts\p
 Python 3.11+（asyncio 原生 async/await，充分利用 FastAPI + asyncio SSE）: Follow standard conventions
 
 ## Recent Changes
+- 004-smart-test-center: Added Python 3.11+ + FastAPI、Pydantic v2、SQLAlchemy async、Alembic、httpx、PyYAML、APScheduler、structlog、Jinja2、钉钉官方 SDK、飞书 `lark-oapi`；新增页面自动化建议使用 Python Playwright；大模型调用优先采用通用 OpenAI-compatible HTTP JSON 接口。
 
 - 003-cli-mcp-tools: Added Python 3.11+ + FastAPI、Pydantic v2、SQLAlchemy async、Alembic、uvicorn、httpx、PyYAML、python-dotenv、structlog、APScheduler、DingTalk 官方 SDK、Feishu `lark-oapi`；CLI 优先采用 Python 标准库 `argparse`，避免新增运行时依赖
 - 003-dual-platform-mcp-swagger: Added Python 3.11+（当前项目约束；本地可运行于 Python 3.12） + FastAPI, Pydantic v2, SQLAlchemy async, Alembic, uvicorn, Jinja2, APScheduler, structlog, httpx, DingTalk 官方 SDK, Feishu `lark-oapi`; Swagger UI/OpenAPI 优先复用 FastAPI 内置 OpenAPI 生成能力和 Swagger UI 资源
-- 001-mcp-core-modules: Added Python 3.11+ + FastAPI, Pydantic v2, SQLAlchemy async, MCP HTTP+SSE, Jinja2, APScheduler
 
 <!-- MANUAL ADDITIONS START -->
-- 生成或实质性修改的需求、计划、任务、清单、风险预案、README、接口文档、部署文档、代码注释和文档字符串必须使用中文；协议字段、MCP Tool 名称、JSON Schema 字段、HTTP Header、环境变量、命令、路径、包名和代码标识符保留原文。
 <!-- MANUAL ADDITIONS END -->
